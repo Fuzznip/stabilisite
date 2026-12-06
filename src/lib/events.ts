@@ -21,7 +21,7 @@ export function eventHref(event: Pick<Event, "id" | "type">): string {
 /** Event types not yet public. Both the events listing and the event's own
  *  page consult this, so a type is hidden in both places or neither. Empty
  *  while every type is live — add a type here to hide it again. */
-const ADMIN_ONLY_TYPES: readonly EventType[] = [];
+const ADMIN_ONLY_TYPES: readonly EventType[] = ["raids"];
 
 /** Events that exist only so the bot posts drops to Discord, never shown on the
  *  site — not even to admins. */

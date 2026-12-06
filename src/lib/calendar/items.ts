@@ -23,8 +23,11 @@ export function buildCalendarItems(
   // Only visible entries stand in for their event: a staff-only entry must not
   // hide the real event from members.
   const linked = new Set(visible.map((entry) => entry.event_id).filter(Boolean));
+  // A public entry can point at an admin-only event: keep the entry, drop the link.
   const linkTo = (event: Event | undefined) =>
-    event && isReleased(event, now) ? eventHref(event) : undefined;
+    event && isReleased(event, now) && canViewEvent(event, isAdmin)
+      ? eventHref(event)
+      : undefined;
 
   const fromEntries: CalendarItem[] = visible
     .map((entry) => ({
