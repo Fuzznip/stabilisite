@@ -11,6 +11,8 @@ export function eventHref(event: Pick<Event, "id" | "type">): string {
       return `/botw/${event.id}`;
     case "clog":
       return `/clog/${event.id}`;
+    case "raids":
+      return `/raids/${event.id}`;
     default:
       return `/bingo/${event.id}`;
   }
@@ -48,6 +50,8 @@ export function eventTypeLabel(type: EventType | undefined): string {
       return "Boss of the Week";
     case "clog":
       return "Collection Log Race";
+    case "raids":
+      return "Raids";
     default:
       return "Bingo";
   }
@@ -81,6 +85,8 @@ export function eventAccent(type: EventType | undefined): string {
       return "bg-event-botw";
     case "clog":
       return "bg-event-clog";
+    case "raids":
+      return "bg-event-raids";
     default:
       return "bg-event-bingo";
   }

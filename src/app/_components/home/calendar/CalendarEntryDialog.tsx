@@ -118,7 +118,7 @@ const schema = z
       .trim()
       .min(1, "Give the event a name")
       .max(100, "Keep it to 100 characters (Discord's limit)"),
-    type: z.enum(["bingo", "conquest", "botw", "clog", "adhoc"]),
+    type: z.enum(["bingo", "conquest", "botw", "clog", "raids", "adhoc"]),
     range: z.custom<DateRange | undefined>(
       (r) => Boolean((r as DateRange | undefined)?.from),
       {

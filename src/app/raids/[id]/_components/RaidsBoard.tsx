@@ -1,0 +1,154 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Users } from "lucide-react";
+import {
+  EventLeaderboard,
+  type LeaderboardTeam,
+} from "@/components/event-leaderboard/EventLeaderboard";
+import { Button } from "@/components/ui/button";
+import type {
+  RaidConfigRaid,
+  RaidKey,
+  RaidsConfig,
+  RaidsStandings,
+} from "@/lib/types/v2";
+import { FeaturedBounty } from "./FeaturedBounty";
+import { PointsBar } from "./PointsBar";
+import { RaidPanel } from "./RaidPanel";
+import { RaidsActivity } from "./RaidsActivity";
+import { RaidsTeamDetail } from "./RaidsTeamDetail";
+import { TopPlayersDialog } from "./TopPlayersDialog";
+import { RAID_ORDER, useRaidsBounties, useRaidsStandings } from "./raids";
+
+// One client per page module, as every other event page does.
+const queryClient = new QueryClient();
+
+export function RaidsBoard(props: {
+  eventId: string;
+  config: RaidsConfig;
+  standings: RaidsStandings;
+}): React.ReactElement {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RaidsBoardInner {...props} />
+    </QueryClientProvider>
+  );
+}
+
+function RaidsBoardInner({
+  eventId,
+  config,
+  standings: initialStandings,
+}: {
+  eventId: string;
+  config: RaidsConfig;
+  standings: RaidsStandings;
+}): React.ReactElement {
+  const { data: standings } = useRaidsStandings(eventId, initialStandings);
+  const { data: bounties } = useRaidsBounties(eventId, config.windows);
+
+  // Same split as the clog board: picking a team opens its detail pane and
+  // highlights its row in the raid table; closing the pane clears both.
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const [raid, setRaid] = useState<RaidKey>("cox");
+  const [playersOpen, setPlayersOpen] = useState(false);
+
+  const scaled = standings.standings.some((t) => t.scale !== 1);
+
+  const teams: LeaderboardTeam[] = useMemo(
+    () =>
+      standings.standings.map((team) => ({
+        id: team.team_id,
+        name: team.name,
+        points: team.points,
+        color: team.color,
+        imageUrl: team.image_url,
+        subtitle: (
+          <span className="flex flex-col gap-1">
+            <span>
+              {team.roster_size} players · {team.totals.clears} clears
+            </span>
+            <PointsBar totals={team.totals} />
+          </span>
+        ),
+      })),
+    [standings.standings],
+  );
+
+  const selected = standings.standings.find((t) => t.team_id === teamId) ?? null;
+  const raids = RAID_ORDER.map(
+    (key) => config.raids.find((r) => r.key === key) ?? null,
+  ).filter((r): r is RaidConfigRaid => r !== null);
+  const current = raids.find((r) => r.key === raid) ?? raids[0];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start gap-4">
+        <FeaturedBounty
+          className="min-w-0 flex-1"
+          windows={bounties.windows}
+          teams={standings.standings}
+          bountyPoints={config.bounty.points}
+          minTeammates={config.bounty.min_teammates}
+        />
+        <Button variant="outline" onClick={() => setPlayersOpen(true)}>
+          <Users className="size-4" />
+          Top players
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="w-full shrink-0 lg:sticky lg:top-4 lg:w-[24rem]">
+          <EventLeaderboard
+            teams={teams}
+            selectedTeamId={teamId}
+            onSelectTeam={setTeamId}
+            bodyHeight="h-[34rem] lg:h-[44rem]"
+            hint={
+              scaled
+                ? `Scaled to the smallest roster (${standings.smallest_roster}) · click a team for details`
+                : "Click a team for details"
+            }
+            renderDetail={() =>
+              selected ? (
+                <RaidsTeamDetail eventId={eventId} team={selected} />
+              ) : null
+            }
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
+          {current ? (
+            <RaidPanel
+              raids={raids}
+              raid={current}
+              onRaidChange={setRaid}
+              standings={standings}
+              highlightTeamId={teamId}
+            />
+          ) : (
+            <p className="text-muted-foreground">
+              This event has no raids set up yet.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Keyed on the team so switching remounts the feed back to page 1. */}
+      <RaidsActivity
+        key={teamId ?? "all"}
+        eventId={eventId}
+        teamId={teamId}
+        teamName={selected?.name}
+      />
+
+      <TopPlayersDialog
+        eventId={eventId}
+        open={playersOpen}
+        onOpenChange={setPlayersOpen}
+      />
+    </div>
+  );
+}

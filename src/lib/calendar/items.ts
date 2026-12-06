@@ -68,6 +68,8 @@ export function calendarTint(type: CalendarEntryType): string {
       return "bg-event-botw/15";
     case "clog":
       return "bg-event-clog/15";
+    case "raids":
+      return "bg-event-raids/15";
     case "adhoc":
       return "bg-event-adhoc/15";
     default:
