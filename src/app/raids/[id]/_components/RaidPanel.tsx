@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -23,8 +23,9 @@ import { cn } from "@/lib/utils";
 import { RAID_NAME, TIERS, raidItemImage } from "./raids";
 
 /**
- * One raid at a time: where each team's points there came from, and which of
- * its uniques each team has landed. Party sizes sit behind each row's expand.
+ * One raid at a time: tabs head the card, then each team's points there and
+ * an icon strip of its uniques. Party sizes sit behind each row's expand;
+ * item names, points and holders sit in tooltips.
  */
 export function RaidPanel({
   raids,
@@ -43,89 +44,77 @@ export function RaidPanel({
     (a, b) => b.raids[raid.key].points - a.raids[raid.key].points || a.name.localeCompare(b.name),
   );
 
+  const found = raid.drops.filter((d) => Object.keys(standings.items[d.id] ?? {}).length).length;
+  const kcHint = raid.modes.map((m) => `${m.mode} ${m.points}`).join(" · ") + " per player";
+
   return (
-    <div className="flex flex-col gap-4">
+    <Card className="gap-0 py-0">
       <Tabs value={raid.key} onValueChange={(v) => onRaidChange(v as RaidKey)}>
-        <TabsList className="h-auto flex-wrap">
+        <TabsList className="h-auto w-full flex-wrap justify-start rounded-b-none border-b bg-transparent p-1">
           {raids.map((r) => (
-            <TabsTrigger key={r.key} value={r.key} className="px-4 py-2">
+            <TabsTrigger key={r.key} value={r.key} className="flex-none px-4 py-2">
               {RAID_NAME[r.key]}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      <Card className="py-0">
-        <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
-          <CardTitle className="text-xl">{RAID_NAME[raid.key]}</CardTitle>
-          <span className="text-sm text-muted-foreground">
-            {raid.modes.map((m) => `${m.mode} ${m.points}`).join(" · ")} per player
-          </span>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6 px-4 pb-4">
-          <RaidTeamTable raidKey={raid.key} teams={teams} highlightTeamId={highlightTeamId} />
+      <CardContent className="flex flex-col gap-5 p-4">
+        <RaidTeamTable
+          raidKey={raid.key}
+          teams={teams}
+          highlightTeamId={highlightTeamId}
+          kcHint={kcHint}
+        />
 
-          <section className="flex flex-col gap-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Drops
-            </h3>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">
-              {raid.drops.map((drop) => {
-                const byTeam = standings.items[drop.id] ?? {};
-                const holders = standings.standings.filter((t) => byTeam[t.team_id]);
-                return (
-                  <li
-                    key={drop.id}
-                    className={cn(
-                      "flex flex-col gap-2 rounded-md border p-2.5",
-                      holders.length ? "border-event-botw/50 bg-event-botw/5" : "border-border",
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-9 shrink-0 items-center justify-center">
-                        <Image
-                          src={drop.img_path ?? raidItemImage(drop.name)}
-                          alt=""
-                          width={32}
-                          height={32}
-                          unoptimized
-                          className={cn("object-contain", !holders.length && "opacity-40")}
+        <section className="flex flex-col gap-2">
+          <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Drops
+            <span className="font-normal normal-case tracking-normal tabular-nums">
+              {found} of {raid.drops.length} found
+            </span>
+          </h3>
+          <ul className="flex flex-wrap gap-1.5">
+            {raid.drops.map((drop) => {
+              const byTeam = standings.items[drop.id] ?? {};
+              const holders = standings.standings.filter((t) => byTeam[t.team_id]);
+              const who = holders.map((t) => `${t.name} ×${byTeam[t.team_id]}`).join(", ");
+              return (
+                <li
+                  key={drop.id}
+                  title={`${drop.name} · ${drop.points} pts${who ? ` · ${who}` : ""}`}
+                  className={cn(
+                    "relative flex size-12 items-center justify-center rounded-md border",
+                    holders.length ? "border-event-botw/50 bg-event-botw/10" : "border-border/60",
+                  )}
+                >
+                  <Image
+                    src={drop.img_path ?? raidItemImage(drop.name)}
+                    alt={drop.name}
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className={cn("object-contain", !holders.length && "opacity-30 grayscale")}
+                  />
+                  {holders.length > 0 && (
+                    <span className="absolute bottom-0.5 left-1/2 flex -translate-x-1/2 gap-0.5">
+                      {holders.map((t) => (
+                        <span
+                          key={t.team_id}
+                          aria-hidden
+                          className="size-1.5 rounded-full"
+                          style={{ background: t.color ?? "var(--muted)" }}
                         />
-                      </span>
-                      <span
-                        className={cn(
-                          "text-sm leading-tight",
-                          !holders.length && "text-muted-foreground",
-                        )}
-                      >
-                        {drop.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex flex-wrap gap-1">
-                        {holders.map((t) => (
-                          <span
-                            key={t.team_id}
-                            title={`${t.name}: ${byTeam[t.team_id]}`}
-                            className="rounded-full px-1.5 text-xs font-semibold text-black"
-                            style={{ background: t.color ?? "var(--muted)" }}
-                          >
-                            ×{byTeam[t.team_id]}
-                          </span>
-                        ))}
-                      </span>
-                      <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                        {drop.points} pts
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </CardContent>
-      </Card>
-    </div>
+                      ))}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -137,10 +126,12 @@ function RaidTeamTable({
   raidKey,
   teams,
   highlightTeamId,
+  kcHint,
 }: {
   raidKey: RaidKey;
   teams: RaidsStanding[];
   highlightTeamId: string | null;
+  kcHint: string;
 }): React.ReactElement {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
@@ -157,7 +148,7 @@ function RaidTeamTable({
         <TableHeader>
           <TableRow>
             <TableHead>Team</TableHead>
-            <TableHead className="text-right">KC</TableHead>
+            <TableHead className="text-right" title={kcHint}>KC</TableHead>
             <TableHead className="text-right">Party bonus</TableHead>
             <TableHead className="text-right">Purples</TableHead>
             <TableHead className="text-right">Total</TableHead>

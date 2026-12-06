@@ -85,7 +85,7 @@ function RaidsBoardInner({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         <FeaturedBounty
           className="min-w-0 flex-1"
           windows={bounties.windows}

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getEvent } from "@/lib/fetch/getBingo";
-import { getRaidsConfig, getRaidsStandings } from "@/lib/fetch/getRaidsEvent";
+import {
+  getRaidsConfig,
+  getRaidsEvent,
+  getRaidsStandings,
+} from "@/lib/fetch/getRaidsEvent";
 import { canViewEvent } from "@/lib/events";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { EventCountdown } from "@/components/event-countdown/EventCountdown";
@@ -15,7 +18,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const [event, user] = await Promise.all([getEvent(id), getAuthUser()]);
+  const [event, user] = await Promise.all([getRaidsEvent(id), getAuthUser()]);
   if (!canViewEvent(event, user?.isAdmin)) return {};
   const range = (date: string) =>
     new Date(date).toLocaleDateString("en-US", {
@@ -43,7 +46,7 @@ export default async function RaidsPage({
 }
 
 async function RaidsContent({ id }: { id: string }) {
-  const [event, user] = await Promise.all([getEvent(id), getAuthUser()]);
+  const [event, user] = await Promise.all([getRaidsEvent(id), getAuthUser()]);
   // Admin-only until launch (see ADMIN_ONLY_TYPES).
   if (!canViewEvent(event, user?.isAdmin)) notFound();
 

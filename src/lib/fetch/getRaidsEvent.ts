@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api";
-import type { RaidsConfig, RaidsStandings } from "@/lib/types/v2";
+import type { Event, RaidsConfig, RaidsStandings } from "@/lib/types/v2";
 
 const EMPTY_CONFIG: RaidsConfig = {
   raids: [],
@@ -23,4 +23,13 @@ export async function getRaidsStandings(eventId: string): Promise<RaidsStandings
   });
   if (!response.ok) return { smallest_roster: 0, standings: [], items: {} };
   return (await response.json()) as RaidsStandings;
+}
+
+/** The event row itself, kept fresh: its dates can move (e.g. an early test
+ *  start), and the shared getEvent cache never revalidates on its own. */
+export async function getRaidsEvent(eventId: string): Promise<Event> {
+  const response = await apiFetch(`/v2/events/${eventId}`, {
+    next: { revalidate: 60 },
+  });
+  return (await response.json()) as Event;
 }
