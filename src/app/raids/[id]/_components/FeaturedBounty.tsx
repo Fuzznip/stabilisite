@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Crosshair } from "lucide-react";
 import type { RaidBountyWindow, RaidsStanding } from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
-import { RAID_NAME, RAID_SHORT } from "./raids";
+import { RAID_NAME } from "./raids";
 
 function untilLabel(target: Date, now: Date): string {
   const diff = Math.max(0, target.getTime() - now.getTime());
@@ -14,8 +14,8 @@ function untilLabel(target: Date, now: Date): string {
 }
 
 /**
- * One slim line: the featured raid for the current six-hour window, when it
- * rotates, and a ring per team (filled once claimed). Rules sit in the tooltip. Owns a one-minute clock so the
+ * One slim line: the featured raid for the current six-hour window, when the
+ * next bounty starts (its raid stays a surprise), and a ring per team (filled once claimed). Rules sit in the tooltip. Owns a one-minute clock so the
  * countdown and the window itself roll over without a refetch.
  */
 export function FeaturedBounty({
@@ -70,7 +70,7 @@ export function FeaturedBounty({
       <span className="font-semibold text-event-conquest">+{bountyPoints}</span>
       <span className="font-semibold">{RAID_NAME[active.raid]}</span>
       <span className="text-muted-foreground">
-        {next ? `→ ${RAID_SHORT[next.raid]} in ` : "ends in "}
+        {next ? "Next bounty in " : "Ends in "}
         <span className="tabular-nums">{untilLabel(new Date(active.ends_at), now)}</span>
       </span>
       <ul className="ml-auto flex items-center gap-1.5" aria-label="Bounty claims">
