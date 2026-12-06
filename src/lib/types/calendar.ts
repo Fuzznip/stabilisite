@@ -7,6 +7,7 @@ export const CALENDAR_ENTRY_TYPES: readonly CalendarEntryType[] = [
   "conquest",
   "botw",
   "clog",
+  "raids",
   "adhoc",
 ];
 

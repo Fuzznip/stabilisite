@@ -2,7 +2,7 @@
 // BASE MODELS - Direct database representations
 // ===========================================
 
-export type EventType = "bingo" | "conquest" | "botw" | "clog";
+export type EventType = "bingo" | "conquest" | "botw" | "clog" | "raids";
 
 export type Event = {
   id: string;
@@ -614,3 +614,148 @@ export type ActionType =
   | "ACHIEVEMENT"
   | "DIARY"
   | "SKILL";
+
+// ===========================================
+// RAIDS EVENT (Raid Forever)
+// ===========================================
+
+export type RaidKey = "cox" | "tob" | "toa" | "tfa";
+
+export type RaidPartyTier = "1-2" | "3-4" | "5+";
+
+export type RaidMode = { id: string; mode: string; trigger: string; points: number };
+
+export type RaidDropRule = {
+  id: string;
+  name: string;
+  points: number;
+  wiki_id: number | null;
+  img_path: string | null;
+};
+
+export type RaidConfigRaid = {
+  key: RaidKey;
+  name: string;
+  modes: RaidMode[];
+  drops: RaidDropRule[];
+};
+
+export type RaidBountyClaim = {
+  team_id: string;
+  player_name: string;
+  item_name: string;
+  claimed_at: string;
+};
+
+export type RaidBountyWindow = {
+  id: string;
+  sequence: number;
+  raid: RaidKey;
+  starts_at: string;
+  ends_at: string;
+  claims: RaidBountyClaim[];
+};
+
+export type RaidsConfig = {
+  raids: RaidConfigRaid[];
+  party_bonus_tiers: { min_teammates: number; bonus: number }[];
+  bounty: { points: number; min_teammates: number; window_hours: number };
+  windows: RaidBountyWindow[];
+};
+
+export type RaidTeamRaidStats = {
+  clears: number;
+  kc_points: number;
+  bonus_points: number;
+  drops: number;
+  drop_points: number;
+  bounty_points: number;
+  points: number;
+  tiers: Record<RaidPartyTier, number>;
+};
+
+export type RaidsStanding = {
+  team_id: string;
+  name: string;
+  color: string | null;
+  image_url: string | null;
+  roster_size: number;
+  scale: number;
+  raw_points: number;
+  points: number;
+  rank: number;
+  totals: Omit<RaidTeamRaidStats, "tiers">;
+  tiers: Record<RaidPartyTier, number>;
+  raids: Record<RaidKey, RaidTeamRaidStats>;
+};
+
+export type RaidsStandings = {
+  smallest_roster: number;
+  standings: RaidsStanding[];
+  /** drop rule id → team id → count */
+  items: Record<string, Record<string, number>>;
+};
+
+export type RaidsPlayerDrop = {
+  item_name: string;
+  raid: RaidKey;
+  points: number;
+  bounty_points: number;
+  img_path: string | null;
+  created_at: string;
+};
+
+export type RaidsPlayer = {
+  player_id: string;
+  player_name: string;
+  team_id: string;
+  team_name: string;
+  team_color: string | null;
+  points: number;
+  clears: number;
+  avg_teammates: number | null;
+  rank: number;
+  raids: Record<RaidKey, { clears: number; points: number }>;
+  drops: RaidsPlayerDrop[];
+};
+
+export type RaidsActivityEntry =
+  | {
+      kind: "clear";
+      id: string;
+      raid: RaidKey;
+      mode: string;
+      team_id: string;
+      team_name: string | null;
+      team_color: string | null;
+      teammates: number;
+      players: string[];
+      points_each: number;
+      bonus_each: number;
+      created_at: string;
+    }
+  | {
+      kind: "drop";
+      id: string;
+      raid: RaidKey;
+      item_name: string;
+      team_id: string;
+      team_name: string | null;
+      team_color: string | null;
+      player_name: string | null;
+      teammates: number;
+      points: number;
+      bounty_points: number;
+      img_path: string | null;
+      created_at: string;
+    };
+
+export type RaidsActivityPage = {
+  items: RaidsActivityEntry[];
+  page: number;
+  per_page: number;
+  total: number;
+  pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+};
