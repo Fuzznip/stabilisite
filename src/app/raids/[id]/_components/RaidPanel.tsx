@@ -1,6 +1,8 @@
 "use client";
 
+import { Fragment, useState } from "react";
 import Image from "next/image";
+import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -11,13 +13,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { RaidConfigRaid, RaidKey, RaidsStandings } from "@/lib/types/v2";
+import type {
+  RaidConfigRaid,
+  RaidKey,
+  RaidsStanding,
+  RaidsStandings,
+} from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
 import { RAID_NAME, TIERS, raidItemImage } from "./raids";
 
 /**
- * One raid at a time: how each team is doing there, split by party size, and
- * which of its uniques each team has landed.
+ * One raid at a time: where each team's points there came from, and which of
+ * its uniques each team has landed. Party sizes sit behind each row's expand.
  */
 export function RaidPanel({
   raids,
@@ -56,56 +63,7 @@ export function RaidPanel({
           </span>
         </CardHeader>
         <CardContent className="flex flex-col gap-6 px-4 pb-4">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Team</TableHead>
-                  <TableHead className="text-right">Player clears</TableHead>
-                  {TIERS.map((t) => (
-                    <TableHead key={t.key} className="text-right">
-                      {t.label} teammates
-                    </TableHead>
-                  ))}
-                  <TableHead className="text-right">Purples</TableHead>
-                  <TableHead className="text-right">Points</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teams.map((team) => {
-                  const stats = team.raids[raid.key];
-                  return (
-                    <TableRow
-                      key={team.team_id}
-                      className={cn(
-                        "tabular-nums",
-                        highlightTeamId && highlightTeamId !== team.team_id && "opacity-40",
-                      )}
-                    >
-                      <TableCell>
-                        <span className="inline-flex items-center gap-2 font-medium">
-                          <span
-                            aria-hidden
-                            className="size-2.5 rounded-sm"
-                            style={{ background: team.color ?? "var(--muted)" }}
-                          />
-                          {team.name}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">{stats.clears}</TableCell>
-                      {TIERS.map((t) => (
-                        <TableCell key={t.key} className="text-right text-muted-foreground">
-                          {stats.tiers[t.key]}
-                        </TableCell>
-                      ))}
-                      <TableCell className="text-right">{stats.drops}</TableCell>
-                      <TableCell className="text-right font-bold">{stats.points}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <RaidTeamTable raidKey={raid.key} teams={teams} highlightTeamId={highlightTeamId} />
 
           <section className="flex flex-col gap-3">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -167,6 +125,115 @@ export function RaidPanel({
           </section>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+const NUM = "text-right tabular-nums";
+
+/** KC | Party bonus | Purples | Total per team; a row expands to show clears
+ *  by party size and how its purple points split. */
+function RaidTeamTable({
+  raidKey,
+  teams,
+  highlightTeamId,
+}: {
+  raidKey: RaidKey;
+  teams: RaidsStanding[];
+  highlightTeamId: string | null;
+}): React.ReactElement {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  return (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Team</TableHead>
+            <TableHead className="text-right">KC</TableHead>
+            <TableHead className="text-right">Party bonus</TableHead>
+            <TableHead className="text-right">Purples</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {teams.map((team) => {
+            const stats = team.raids[raidKey];
+            const expanded = open.has(team.team_id);
+            const dimmed = highlightTeamId && highlightTeamId !== team.team_id;
+            return (
+              <Fragment key={team.team_id}>
+                <TableRow
+                  onClick={() => toggle(team.team_id)}
+                  aria-expanded={expanded}
+                  className={cn("cursor-pointer", dimmed && "opacity-40")}
+                >
+                  <TableCell>
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <ChevronRight
+                        aria-hidden
+                        className={cn(
+                          "size-4 text-muted-foreground transition-transform",
+                          expanded && "rotate-90",
+                        )}
+                      />
+                      <span
+                        aria-hidden
+                        className="size-2.5 rounded-sm"
+                        style={{ background: team.color ?? "var(--muted)" }}
+                      />
+                      {team.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className={NUM}>{stats.kc_points}</TableCell>
+                  <TableCell className={NUM}>{stats.bonus_points}</TableCell>
+                  <TableCell className={NUM}>{stats.drop_points + stats.bounty_points}</TableCell>
+                  <TableCell className={cn(NUM, "font-bold")}>{stats.points}</TableCell>
+                </TableRow>
+                {expanded && (
+                  <TableRow className={cn("hover:bg-transparent", dimmed && "opacity-40")}>
+                    <TableCell colSpan={5} className="bg-muted/30 py-2 pl-12">
+                      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                        <div>
+                          <dt className="inline">Player clears </dt>
+                          <dd className="inline font-semibold text-foreground">{stats.clears}</dd>
+                        </div>
+                        {TIERS.map((t) => (
+                          <div key={t.key}>
+                            <dt className="inline">{t.label} teammates </dt>
+                            <dd className="inline font-semibold text-foreground">
+                              {stats.tiers[t.key]}
+                            </dd>
+                          </div>
+                        ))}
+                        <div>
+                          <dt className="inline">Purples </dt>
+                          <dd className="inline font-semibold text-foreground">
+                            {stats.drops} ({stats.drop_points} pts)
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="inline">Bounty </dt>
+                          <dd className="inline font-semibold text-foreground">
+                            {stats.bounty_points} pts
+                          </dd>
+                        </div>
+                      </dl>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
     </div>
   );
 }
