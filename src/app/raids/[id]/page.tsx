@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { Event } from "@/lib/types/v2";
 import {
   getRaidsConfig,
   getRaidsEvent,
@@ -38,18 +39,19 @@ export default async function RaidsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  // Checked before the Suspense boundary so non-admins get a real 404 status,
+  // not a 200 that streams the not-found page. Admin-only until launch.
+  const [event, user] = await Promise.all([getRaidsEvent(id), getAuthUser()]);
+  if (!canViewEvent(event, user?.isAdmin)) notFound();
+
   return (
     <Suspense fallback={<Loading />}>
-      <RaidsContent id={id} />
+      <RaidsContent id={id} event={event} />
     </Suspense>
   );
 }
 
-async function RaidsContent({ id }: { id: string }) {
-  const [event, user] = await Promise.all([getRaidsEvent(id), getAuthUser()]);
-  // Admin-only until launch (see ADMIN_ONLY_TYPES).
-  if (!canViewEvent(event, user?.isAdmin)) notFound();
-
+async function RaidsContent({ id, event }: { id: string; event: Event }) {
   const [config, standings] = await Promise.all([
     getRaidsConfig(id),
     getRaidsStandings(id),
