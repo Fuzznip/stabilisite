@@ -150,7 +150,7 @@ function ActivityRow({ entry }: { entry: RaidsActivityEntry }): React.ReactEleme
         width={28}
         height={28}
         unoptimized
-        className="shrink-0 object-contain"
+        className="size-7 shrink-0 object-contain"
       />
       <span className="min-w-0 flex-1">
         {entry.player_name ? (

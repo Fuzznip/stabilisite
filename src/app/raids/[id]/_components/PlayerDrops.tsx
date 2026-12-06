@@ -31,7 +31,7 @@ export function PlayerDrops({ drops }: { drops: RaidsPlayerDrop[] }): React.Reac
                 width={32}
                 height={32}
                 unoptimized
-                className="object-contain"
+                className="size-8 object-contain"
               />
             </span>
           </TooltipTrigger>

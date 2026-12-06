@@ -94,7 +94,7 @@ export function RaidPanel({
                     width={32}
                     height={32}
                     unoptimized
-                    className={cn("object-contain", !holders.length && "opacity-30 grayscale")}
+                    className={cn("size-8 object-contain", !holders.length && "opacity-30 grayscale")}
                   />
                   {holders.length > 0 && (
                     <span className="absolute bottom-0.5 left-1/2 flex -translate-x-1/2 gap-0.5">
