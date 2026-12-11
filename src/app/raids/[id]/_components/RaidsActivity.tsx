@@ -16,15 +16,8 @@ const PER_PAGE = 15;
 
 type Kind = "drop" | "clear";
 
-const EMPTY: RaidsActivityPage = {
-  items: [],
-  page: 1,
-  per_page: PER_PAGE,
-  total: 0,
-  pages: 1,
-  has_next: false,
-  has_prev: false,
-};
+/** Newest entries pulled for the tabs to split; plenty for a 3-day event. */
+const FEED_CAP = 1000;
 
 function ago(iso: string): string {
   const date = new Date(iso);
@@ -44,23 +37,38 @@ export function RaidsActivity({
   const [kind, setKind] = useState<Kind>("drop");
   const [page, setPage] = useState(1);
 
-  const { data = EMPTY, isFetching } = useQuery({
-    queryKey: ["raids-recent", eventId, teamId, kind, page],
-    queryFn: async (): Promise<RaidsActivityPage> => {
-      const query = new URLSearchParams({
-        page: String(page),
-        per_page: String(PER_PAGE),
-        kind,
-      });
-      if (teamId) query.set("team_id", teamId);
-      const res = await fetch(`/api/raids/${eventId}/recent?${query}`);
-      if (!res.ok) return EMPTY;
-      return (await res.json()) as RaidsActivityPage;
+  // The whole feed is fetched once per poll and split by kind here, so the
+  // tabs need nothing from the backend. Capped at FEED_CAP newest entries.
+  const { data: feed = [], isFetching } = useQuery({
+    queryKey: ["raids-recent", eventId, teamId],
+    queryFn: async (): Promise<RaidsActivityEntry[]> => {
+      const items: RaidsActivityEntry[] = [];
+      for (let p = 1; items.length < FEED_CAP; p++) {
+        const query = new URLSearchParams({ page: String(p), per_page: "100" });
+        if (teamId) query.set("team_id", teamId);
+        const res = await fetch(`/api/raids/${eventId}/recent?${query}`);
+        if (!res.ok) break;
+        const body = (await res.json()) as RaidsActivityPage;
+        items.push(...body.items);
+        if (!body.has_next) break;
+      }
+      return items;
     },
     placeholderData: keepPreviousData,
     staleTime: 10_000,
     refetchInterval: RAIDS_REFETCH_MS,
   });
+
+  const filtered = feed.filter((entry) => entry.kind === kind);
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const data = {
+    items: filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE),
+    page: current,
+    pages,
+    has_prev: current > 1,
+    has_next: current < pages,
+  };
 
   return (
     <Card className="py-0">
@@ -109,7 +117,7 @@ export function RaidsActivity({
             variant="outline"
             size="sm"
             disabled={!data.has_prev || isFetching}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => setPage(Math.max(1, current - 1))}
           >
             Prev
           </Button>
@@ -120,7 +128,7 @@ export function RaidsActivity({
             variant="outline"
             size="sm"
             disabled={!data.has_next || isFetching}
-            onClick={() => setPage((p) => p + 1)}
+            onClick={() => setPage(current + 1)}
           >
             Next
           </Button>
