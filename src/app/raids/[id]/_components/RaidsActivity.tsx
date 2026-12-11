@@ -7,11 +7,14 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { RaidsActivityEntry, RaidsActivityPage } from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
 import { RAID_NAME, RAIDS_REFETCH_MS, raidItemImage } from "./raids";
 
 const PER_PAGE = 15;
+
+type Kind = "drop" | "clear";
 
 const EMPTY: RaidsActivityPage = {
   items: [],
@@ -37,12 +40,18 @@ export function RaidsActivity({
   teamId: string | null;
   teamName?: string;
 }): React.ReactElement {
+  // Drops are the headline; KC clears are one tab away.
+  const [kind, setKind] = useState<Kind>("drop");
   const [page, setPage] = useState(1);
 
   const { data = EMPTY, isFetching } = useQuery({
-    queryKey: ["raids-recent", eventId, teamId, page],
+    queryKey: ["raids-recent", eventId, teamId, kind, page],
     queryFn: async (): Promise<RaidsActivityPage> => {
-      const query = new URLSearchParams({ page: String(page), per_page: String(PER_PAGE) });
+      const query = new URLSearchParams({
+        page: String(page),
+        per_page: String(PER_PAGE),
+        kind,
+      });
       if (teamId) query.set("team_id", teamId);
       const res = await fetch(`/api/raids/${eventId}/recent?${query}`);
       if (!res.ok) return EMPTY;
@@ -55,10 +64,26 @@ export function RaidsActivity({
 
   return (
     <Card className="py-0">
-      <CardHeader className="px-4 pt-4">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4 pt-4">
         <CardTitle className="text-xl">
           {teamName ? `Recent activity — ${teamName}` : "Recent activity"}
         </CardTitle>
+        <Tabs
+          value={kind}
+          onValueChange={(v) => {
+            setKind(v as Kind);
+            setPage(1);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="drop" className="px-4">
+              Drops
+            </TabsTrigger>
+            <TabsTrigger value="clear" className="px-4">
+              KC
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </CardHeader>
       <CardContent className={cn("flex flex-col px-4 pb-4", isFetching && "opacity-60")}>
         {data.items.length ? (
@@ -69,7 +94,13 @@ export function RaidsActivity({
           </ul>
         ) : (
           <p className="py-6 text-sm text-muted-foreground">
-            {teamName ? `${teamName} has no raids yet.` : "No raids yet."}
+            {kind === "drop"
+              ? teamName
+                ? `${teamName} has no drops yet.`
+                : "No drops yet."
+              : teamName
+                ? `${teamName} has no clears yet.`
+                : "No clears yet."}
           </p>
         )}
 
