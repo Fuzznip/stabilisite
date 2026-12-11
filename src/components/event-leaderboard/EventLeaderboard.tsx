@@ -21,6 +21,9 @@ export type LeaderboardTeam = {
   points: number;
   color?: string | null;
   imageUrl?: string | null;
+  /** "contain" for logos and symbols that must not be cropped; photos and
+   *  avatars keep the default "cover". */
+  imageFit?: "cover" | "contain";
   /** The small line under the team name — "12 members", "41 / 406 slots". */
   subtitle?: React.ReactNode;
 };
@@ -128,7 +131,7 @@ function TeamAvatar({
           fill
           sizes={`${size}px`}
           unoptimized
-          className="object-cover"
+          className={team.imageFit === "contain" ? "object-contain p-1" : "object-cover"}
         />
       </div>
     );
@@ -202,7 +205,7 @@ export function EventLeaderboard({
                   <TeamAvatar team={selected} size={72} />
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center gap-2">
-                      <h3 className="truncate text-2xl font-bold">
+                      <h3 className="line-clamp-2 break-words text-2xl font-bold">
                         {selected.name}
                       </h3>
                     </div>
@@ -259,7 +262,7 @@ export function EventLeaderboard({
                       <TeamAvatar team={team} size={56} />
 
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-2xl font-semibold leading-tight">
+                        <div className="line-clamp-2 break-words text-2xl font-semibold leading-tight">
                           {team.name}
                         </div>
                         {team.subtitle && (
