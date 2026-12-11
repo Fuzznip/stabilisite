@@ -63,6 +63,7 @@ function RaidsBoardInner({
         points: team.points,
         color: team.color,
         imageUrl: team.image_url,
+        imageFit: "contain" as const,
         subtitle: (
           <span className="flex flex-col gap-1">
             <span>
