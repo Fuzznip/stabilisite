@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Users } from "lucide-react";
+import { ScrollText, Users } from "lucide-react";
 import {
   EventLeaderboard,
   type LeaderboardTeam,
@@ -19,6 +19,7 @@ import { PointsBar } from "./PointsBar";
 import { RaidPanel } from "./RaidPanel";
 import { RaidsActivity } from "./RaidsActivity";
 import { RaidsTeamDetail } from "./RaidsTeamDetail";
+import { RULES_IMAGES, RulesDialog } from "./RulesDialog";
 import { TopPlayersDialog } from "./TopPlayersDialog";
 import { RAID_ORDER, useRaidsBounties, useRaidsStandings } from "./raids";
 
@@ -54,6 +55,7 @@ function RaidsBoardInner({
   const [teamId, setTeamId] = useState<string | null>(null);
   const [raid, setRaid] = useState<RaidKey>("cox");
   const [playersOpen, setPlayersOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const teams: LeaderboardTeam[] = useMemo(
     () =>
@@ -97,6 +99,12 @@ function RaidsBoardInner({
           <Users className="size-4" />
           Top players
         </Button>
+        {RULES_IMAGES[eventId] ? (
+          <Button variant="outline" onClick={() => setRulesOpen(true)}>
+            <ScrollText className="size-4" />
+            Rules
+          </Button>
+        ) : null}
       </div>
 
       {/* On desktop the scoreboard takes the main panel's height and scrolls
@@ -150,6 +158,8 @@ function RaidsBoardInner({
         onOpenChange={setPlayersOpen}
         logos={logos}
       />
+
+      <RulesDialog eventId={eventId} open={rulesOpen} onOpenChange={setRulesOpen} />
     </div>
   );
 }
