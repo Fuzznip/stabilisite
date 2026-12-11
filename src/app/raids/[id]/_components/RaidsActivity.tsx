@@ -7,21 +7,17 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { RaidsActivityEntry, RaidsActivityPage } from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
 import { RAID_NAME, RAIDS_REFETCH_MS, raidItemImage } from "./raids";
 
 const PER_PAGE = 15;
 
-const EMPTY: RaidsActivityPage = {
-  items: [],
-  page: 1,
-  per_page: PER_PAGE,
-  total: 0,
-  pages: 1,
-  has_next: false,
-  has_prev: false,
-};
+type Kind = "drop" | "clear";
+
+/** Newest entries pulled for the tabs to split; plenty for a 3-day event. */
+const FEED_CAP = 1000;
 
 function ago(iso: string): string {
   const date = new Date(iso);
@@ -37,28 +33,65 @@ export function RaidsActivity({
   teamId: string | null;
   teamName?: string;
 }): React.ReactElement {
+  // Drops are the headline; KC clears are one tab away.
+  const [kind, setKind] = useState<Kind>("drop");
   const [page, setPage] = useState(1);
 
-  const { data = EMPTY, isFetching } = useQuery({
-    queryKey: ["raids-recent", eventId, teamId, page],
-    queryFn: async (): Promise<RaidsActivityPage> => {
-      const query = new URLSearchParams({ page: String(page), per_page: String(PER_PAGE) });
-      if (teamId) query.set("team_id", teamId);
-      const res = await fetch(`/api/raids/${eventId}/recent?${query}`);
-      if (!res.ok) return EMPTY;
-      return (await res.json()) as RaidsActivityPage;
+  // The whole feed is fetched once per poll and split by kind here, so the
+  // tabs need nothing from the backend. Capped at FEED_CAP newest entries.
+  const { data: feed = [], isFetching } = useQuery({
+    queryKey: ["raids-recent", eventId, teamId],
+    queryFn: async (): Promise<RaidsActivityEntry[]> => {
+      const items: RaidsActivityEntry[] = [];
+      for (let p = 1; items.length < FEED_CAP; p++) {
+        const query = new URLSearchParams({ page: String(p), per_page: "100" });
+        if (teamId) query.set("team_id", teamId);
+        const res = await fetch(`/api/raids/${eventId}/recent?${query}`);
+        if (!res.ok) break;
+        const body = (await res.json()) as RaidsActivityPage;
+        items.push(...body.items);
+        if (!body.has_next) break;
+      }
+      return items;
     },
     placeholderData: keepPreviousData,
     staleTime: 10_000,
     refetchInterval: RAIDS_REFETCH_MS,
   });
 
+  const filtered = feed.filter((entry) => entry.kind === kind);
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const data = {
+    items: filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE),
+    page: current,
+    pages,
+    has_prev: current > 1,
+    has_next: current < pages,
+  };
+
   return (
     <Card className="py-0">
-      <CardHeader className="px-4 pt-4">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4 pt-4">
         <CardTitle className="text-xl">
           {teamName ? `Recent activity — ${teamName}` : "Recent activity"}
         </CardTitle>
+        <Tabs
+          value={kind}
+          onValueChange={(v) => {
+            setKind(v as Kind);
+            setPage(1);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="drop" className="px-4">
+              Drops
+            </TabsTrigger>
+            <TabsTrigger value="clear" className="px-4">
+              KC
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </CardHeader>
       <CardContent className={cn("flex flex-col px-4 pb-4", isFetching && "opacity-60")}>
         {data.items.length ? (
@@ -69,7 +102,13 @@ export function RaidsActivity({
           </ul>
         ) : (
           <p className="py-6 text-sm text-muted-foreground">
-            {teamName ? `${teamName} has no raids yet.` : "No raids yet."}
+            {kind === "drop"
+              ? teamName
+                ? `${teamName} has no drops yet.`
+                : "No drops yet."
+              : teamName
+                ? `${teamName} has no clears yet.`
+                : "No clears yet."}
           </p>
         )}
 
@@ -78,7 +117,7 @@ export function RaidsActivity({
             variant="outline"
             size="sm"
             disabled={!data.has_prev || isFetching}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => setPage(Math.max(1, current - 1))}
           >
             Prev
           </Button>
@@ -89,7 +128,7 @@ export function RaidsActivity({
             variant="outline"
             size="sm"
             disabled={!data.has_next || isFetching}
-            onClick={() => setPage((p) => p + 1)}
+            onClick={() => setPage(current + 1)}
           >
             Next
           </Button>
