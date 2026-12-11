@@ -55,8 +55,6 @@ function RaidsBoardInner({
   const [raid, setRaid] = useState<RaidKey>("cox");
   const [playersOpen, setPlayersOpen] = useState(false);
 
-  const scaled = standings.standings.some((t) => t.scale !== 1);
-
   const teams: LeaderboardTeam[] = useMemo(
     () =>
       standings.standings.map((team) => ({
@@ -77,6 +75,7 @@ function RaidsBoardInner({
     [standings.standings],
   );
 
+  const logos = Object.fromEntries(standings.standings.map((t) => [t.team_id, t.image_url]));
   const selected = standings.standings.find((t) => t.team_id === teamId) ?? null;
   const raids = RAID_ORDER.map(
     (key) => config.raids.find((r) => r.key === key) ?? null,
@@ -106,11 +105,7 @@ function RaidsBoardInner({
             selectedTeamId={teamId}
             onSelectTeam={setTeamId}
             bodyHeight="h-[34rem] lg:h-[44rem]"
-            hint={
-              scaled
-                ? `Scaled to the smallest roster (${standings.smallest_roster}) · click a team for details`
-                : "Click a team for details"
-            }
+            hint="Click a team for details"
             renderDetail={() =>
               selected ? (
                 <RaidsTeamDetail eventId={eventId} team={selected} />
@@ -142,12 +137,14 @@ function RaidsBoardInner({
         eventId={eventId}
         teamId={teamId}
         teamName={selected?.name}
+        logos={logos}
       />
 
       <TopPlayersDialog
         eventId={eventId}
         open={playersOpen}
         onOpenChange={setPlayersOpen}
+        logos={logos}
       />
     </div>
   );

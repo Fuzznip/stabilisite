@@ -12,16 +12,20 @@ import {
 import { cn } from "@/lib/utils";
 import { PlayerDrops } from "./PlayerDrops";
 import { RAID_ORDER, RAID_SHORT, useRaidsPlayers } from "./raids";
+import { TeamMark } from "./TeamMark";
 
 /** Every player across all teams, each row expanding to raids and drops. */
 export function TopPlayersDialog({
   eventId,
   open,
   onOpenChange,
+  logos,
 }: {
   eventId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** team id → logo URL */
+  logos: Record<string, string | null>;
 }): React.ReactElement {
   const { data: players, isPending } = useRaidsPlayers(eventId);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -66,11 +70,7 @@ export function TopPlayersDialog({
                         <td className="py-1 text-left text-muted-foreground">{p.rank}</td>
                         <td className="py-1 text-left">
                           <span className="inline-flex items-center gap-2">
-                            <span
-                              aria-hidden
-                              className="size-2.5 rounded-sm"
-                              style={{ background: p.team_color ?? "var(--muted)" }}
-                            />
+                            <TeamMark color={p.team_color} imageUrl={logos[p.team_id]} size={18} />
                             <span className="font-medium">{p.player_name}</span>
                             <span className="text-xs text-muted-foreground">{p.team_name}</span>
                           </span>

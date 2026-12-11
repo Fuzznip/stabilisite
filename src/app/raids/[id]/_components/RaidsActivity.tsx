@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { RaidsActivityEntry, RaidsActivityPage } from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
 import { RAID_NAME, RAIDS_REFETCH_MS, raidItemImage } from "./raids";
+import { TeamMark } from "./TeamMark";
 
 const PER_PAGE = 15;
 
@@ -28,10 +29,13 @@ export function RaidsActivity({
   eventId,
   teamId,
   teamName,
+  logos,
 }: {
   eventId: string;
   teamId: string | null;
   teamName?: string;
+  /** team id → logo URL */
+  logos: Record<string, string | null>;
 }): React.ReactElement {
   // Drops are the headline; KC clears are one tab away.
   const [kind, setKind] = useState<Kind>("drop");
@@ -97,7 +101,7 @@ export function RaidsActivity({
         {data.items.length ? (
           <ul className="flex flex-col divide-y divide-border">
             {data.items.map((entry) => (
-              <ActivityRow key={entry.id} entry={entry} />
+              <ActivityRow key={entry.id} entry={entry} logo={logos[entry.team_id]} />
             ))}
           </ul>
         ) : (
@@ -138,21 +142,17 @@ export function RaidsActivity({
   );
 }
 
-function TeamDot({ color }: { color: string | null }): React.ReactElement {
-  return (
-    <span
-      aria-hidden
-      className="size-2.5 shrink-0 rounded-sm"
-      style={{ background: color ?? "var(--muted)" }}
-    />
-  );
-}
-
-function ActivityRow({ entry }: { entry: RaidsActivityEntry }): React.ReactElement {
+function ActivityRow({
+  entry,
+  logo,
+}: {
+  entry: RaidsActivityEntry;
+  logo: string | null | undefined;
+}): React.ReactElement {
   if (entry.kind === "clear") {
     return (
       <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-        <TeamDot color={entry.team_color} />
+        <TeamMark color={entry.team_color} imageUrl={logo} size={20} />
         <span className="min-w-0 flex-1">
           <span className="font-semibold">{entry.team_name}</span>{" "}
           <span className="text-muted-foreground">cleared</span>{" "}
@@ -182,7 +182,7 @@ function ActivityRow({ entry }: { entry: RaidsActivityEntry }): React.ReactEleme
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-      <TeamDot color={entry.team_color} />
+      <TeamMark color={entry.team_color} imageUrl={logo} size={20} />
       <Image
         src={raidItemImage(entry.item_name)}
         alt=""
