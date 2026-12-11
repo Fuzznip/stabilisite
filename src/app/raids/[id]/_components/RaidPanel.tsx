@@ -148,7 +148,7 @@ function DropGrid({
 
 const NUM = "text-right tabular-nums";
 
-/** KC | Party bonus | Purples | Total per team; a row expands to show clears
+/** Clear pts | Party bonus | Purples | Total per team; a row expands to show clears
  *  by party size and how its purple points split. */
 function RaidTeamTable({
   raidKey,
@@ -176,7 +176,7 @@ function RaidTeamTable({
         <TableHeader>
           <TableRow>
             <TableHead>Team</TableHead>
-            <TableHead className="text-right" title={kcHint}>KC</TableHead>
+            <TableHead className="text-right" title={kcHint}>Clear pts</TableHead>
             <TableHead className="text-right">Party bonus</TableHead>
             <TableHead className="text-right">Purples</TableHead>
             <TableHead className="text-right">Total</TableHead>

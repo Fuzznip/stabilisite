@@ -63,6 +63,10 @@ type EventLeaderboardProps = {
    * compact rows. An event that gives it a full-width column can turn it on.
    */
   showProgressBars?: boolean;
+  /** Sits to the right of the title, e.g. a button that opens a chart. */
+  headerAction?: React.ReactNode;
+  /** Pinned under the ranked list, e.g. a legend for the row subtitles. */
+  footer?: React.ReactNode;
 };
 
 const RANK_STYLES: Record<
@@ -164,6 +168,8 @@ export function EventLeaderboard({
   className,
   bodyHeight = "h-[30rem]",
   showProgressBars = false,
+  headerAction,
+  footer,
 }: EventLeaderboardProps): React.ReactElement {
   // Sorted here rather than trusting the caller, so every event ranks the same
   // way. Ties break on name to keep the order stable between renders.
@@ -227,13 +233,16 @@ export function EventLeaderboard({
             </div>
           ) : sorted.length ? (
             <>
-              <div className="shrink-0 border-b px-3 py-2.5">
-                <h2 className="text-xl font-bold text-foreground">{title}</h2>
-                {hint && (
-                  <p className="truncate text-sm text-muted-foreground">
-                    {hint}
-                  </p>
-                )}
+              <div className="flex shrink-0 items-start justify-between gap-2 border-b px-3 py-2.5">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold text-foreground">{title}</h2>
+                  {hint && (
+                    <p className="truncate text-sm text-muted-foreground">
+                      {hint}
+                    </p>
+                  )}
+                </div>
+                {headerAction && <div className="shrink-0">{headerAction}</div>}
               </div>
               <div className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
                 {sorted.map((team, index) => {
@@ -298,6 +307,9 @@ export function EventLeaderboard({
                   );
                 })}
               </div>
+              {footer && (
+                <div className="shrink-0 border-t px-3 py-2.5">{footer}</div>
+              )}
             </>
           ) : (
             (emptyState ?? (
