@@ -98,13 +98,16 @@ function RaidsBoardInner({
         </Button>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="w-full shrink-0 lg:sticky lg:top-4 lg:w-[24rem]">
+      {/* On desktop the scoreboard takes the main panel's height and scrolls
+          inside it: it's absolutely placed, so only the panel sets the row. */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+        <div className="relative w-full shrink-0 lg:w-[24rem]">
           <EventLeaderboard
+            className="lg:absolute lg:inset-0"
             teams={teams}
             selectedTeamId={teamId}
             onSelectTeam={setTeamId}
-            bodyHeight="h-[34rem] lg:h-[44rem]"
+            bodyHeight="h-[34rem] lg:h-auto lg:min-h-0 lg:flex-1"
             hint="Click a team for details"
             renderDetail={() =>
               selected ? (
