@@ -7,8 +7,10 @@ import {
 } from "../types/v2";
 
 export async function getEvents(): Promise<Event[]> {
+  // Revalidates on its own too: event dates can move (e.g. a test start),
+  // and nothing outside bingo actions invalidates this tag.
   const res = await apiFetch(`/v2/events`, {
-    next: { tags: ["bingo-event"] },
+    next: { tags: ["bingo-event"], revalidate: 60 },
   });
   const json = await res.json();
   return json.data;

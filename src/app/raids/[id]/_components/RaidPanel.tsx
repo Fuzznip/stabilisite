@@ -75,42 +75,74 @@ export function RaidPanel({
               {found} of {raid.drops.length} found
             </span>
           </h3>
-          <ul className="flex flex-wrap gap-2.5 pt-1.5">
-            {raid.drops.map((drop) => {
-              const byTeam = standings.items[drop.id] ?? {};
-              const holders = standings.standings.filter((t) => byTeam[t.team_id]);
-              const who = holders.map((t) => `${t.name} ×${byTeam[t.team_id]}`).join(", ");
-              return (
-                <li
-                  key={drop.id}
-                  title={`${drop.name} · ${drop.points} pts${who ? ` · ${who}` : ""}`}
-                  className={cn(
-                    "relative flex size-16 items-center justify-center rounded-md border",
-                    holders.length ? "border-event-botw/50 bg-event-botw/10" : "border-border/60",
-                  )}
-                >
-                  <Image
-                    src={drop.img_path ?? raidItemImage(drop.name)}
-                    alt={drop.name}
-                    width={44}
-                    height={44}
-                    unoptimized
-                    className={cn("size-11 object-contain", !holders.length && "opacity-30 grayscale")}
-                  />
-                  {holders.length > 0 && (
-                    <span className="absolute -right-1.5 -top-1.5 flex gap-0.5">
-                      {holders.map((t) => (
-                        <TeamMark key={t.team_id} color={t.color} imageUrl={t.image_url} size={18} />
-                      ))}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {/* Every raid's grid sits in the same cell and only the current one
+              is visible, so the cell is always as tall as the biggest raid's
+              grid (CoX wraps first) and switching tabs never shifts the page. */}
+          <div className="grid">
+            {raids.map((r) => (
+              <DropGrid
+                key={r.key}
+                raid={r}
+                standings={standings}
+                hidden={r.key !== raid.key}
+              />
+            ))}
+          </div>
         </section>
       </CardContent>
     </Card>
+  );
+}
+
+function DropGrid({
+  raid,
+  standings,
+  hidden,
+}: {
+  raid: RaidConfigRaid;
+  standings: RaidsStandings;
+  hidden: boolean;
+}): React.ReactElement {
+  return (
+    <ul
+      aria-hidden={hidden || undefined}
+      className={cn(
+        "col-start-1 row-start-1 flex flex-wrap content-start gap-2.5 pt-1.5",
+        hidden && "invisible",
+      )}
+    >
+      {raid.drops.map((drop) => {
+        const byTeam = standings.items[drop.id] ?? {};
+        const holders = standings.standings.filter((t) => byTeam[t.team_id]);
+        const who = holders.map((t) => `${t.name} ×${byTeam[t.team_id]}`).join(", ");
+        return (
+          <li
+            key={drop.id}
+            title={`${drop.name} · ${drop.points} pts${who ? ` · ${who}` : ""}`}
+            className={cn(
+              "relative flex size-16 items-center justify-center rounded-md border",
+              holders.length ? "border-event-botw/50 bg-event-botw/10" : "border-border/60",
+            )}
+          >
+            <Image
+              src={drop.img_path ?? raidItemImage(drop.name)}
+              alt={drop.name}
+              width={44}
+              height={44}
+              unoptimized
+              className={cn("size-11 object-contain", !holders.length && "opacity-30 grayscale")}
+            />
+            {holders.length > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex gap-0.5">
+                {holders.map((t) => (
+                  <TeamMark key={t.team_id} color={t.color} imageUrl={t.image_url} size={18} />
+                ))}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
