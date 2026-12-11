@@ -55,8 +55,6 @@ function RaidsBoardInner({
   const [raid, setRaid] = useState<RaidKey>("cox");
   const [playersOpen, setPlayersOpen] = useState(false);
 
-  const scaled = standings.standings.some((t) => t.scale !== 1);
-
   const teams: LeaderboardTeam[] = useMemo(
     () =>
       standings.standings.map((team) => ({
@@ -77,6 +75,7 @@ function RaidsBoardInner({
     [standings.standings],
   );
 
+  const logos = Object.fromEntries(standings.standings.map((t) => [t.team_id, t.image_url]));
   const selected = standings.standings.find((t) => t.team_id === teamId) ?? null;
   const raids = RAID_ORDER.map(
     (key) => config.raids.find((r) => r.key === key) ?? null,
@@ -99,18 +98,17 @@ function RaidsBoardInner({
         </Button>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="w-full shrink-0 lg:sticky lg:top-4 lg:w-[24rem]">
+      {/* On desktop the scoreboard takes the main panel's height and scrolls
+          inside it: it's absolutely placed, so only the panel sets the row. */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+        <div className="relative w-full shrink-0 lg:w-[24rem]">
           <EventLeaderboard
+            className="lg:absolute lg:inset-0"
             teams={teams}
             selectedTeamId={teamId}
             onSelectTeam={setTeamId}
-            bodyHeight="h-[34rem] lg:h-[44rem]"
-            hint={
-              scaled
-                ? `Scaled to the smallest roster (${standings.smallest_roster}) · click a team for details`
-                : "Click a team for details"
-            }
+            bodyHeight="h-[34rem] lg:h-auto lg:min-h-0 lg:flex-1"
+            hint="Click a team for details"
             renderDetail={() =>
               selected ? (
                 <RaidsTeamDetail eventId={eventId} team={selected} />
@@ -142,12 +140,14 @@ function RaidsBoardInner({
         eventId={eventId}
         teamId={teamId}
         teamName={selected?.name}
+        logos={logos}
       />
 
       <TopPlayersDialog
         eventId={eventId}
         open={playersOpen}
         onOpenChange={setPlayersOpen}
+        logos={logos}
       />
     </div>
   );

@@ -21,6 +21,7 @@ import type {
 } from "@/lib/types/v2";
 import { cn } from "@/lib/utils";
 import { RAID_NAME, TIERS, raidItemImage } from "./raids";
+import { TeamMark } from "./TeamMark";
 
 /**
  * One raid at a time: tabs head the card, then each team's points there and
@@ -74,7 +75,7 @@ export function RaidPanel({
               {found} of {raid.drops.length} found
             </span>
           </h3>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-2.5 pt-1.5">
             {raid.drops.map((drop) => {
               const byTeam = standings.items[drop.id] ?? {};
               const holders = standings.standings.filter((t) => byTeam[t.team_id]);
@@ -84,27 +85,22 @@ export function RaidPanel({
                   key={drop.id}
                   title={`${drop.name} · ${drop.points} pts${who ? ` · ${who}` : ""}`}
                   className={cn(
-                    "relative flex size-12 items-center justify-center rounded-md border",
+                    "relative flex size-16 items-center justify-center rounded-md border",
                     holders.length ? "border-event-botw/50 bg-event-botw/10" : "border-border/60",
                   )}
                 >
                   <Image
                     src={drop.img_path ?? raidItemImage(drop.name)}
                     alt={drop.name}
-                    width={32}
-                    height={32}
+                    width={44}
+                    height={44}
                     unoptimized
-                    className={cn("size-8 object-contain", !holders.length && "opacity-30 grayscale")}
+                    className={cn("size-11 object-contain", !holders.length && "opacity-30 grayscale")}
                   />
                   {holders.length > 0 && (
-                    <span className="absolute bottom-0.5 left-1/2 flex -translate-x-1/2 gap-0.5">
+                    <span className="absolute -right-1.5 -top-1.5 flex gap-0.5">
                       {holders.map((t) => (
-                        <span
-                          key={t.team_id}
-                          aria-hidden
-                          className="size-1.5 rounded-full"
-                          style={{ background: t.color ?? "var(--muted)" }}
-                        />
+                        <TeamMark key={t.team_id} color={t.color} imageUrl={t.image_url} size={18} />
                       ))}
                     </span>
                   )}
@@ -175,11 +171,7 @@ function RaidTeamTable({
                           expanded && "rotate-90",
                         )}
                       />
-                      <span
-                        aria-hidden
-                        className="size-2.5 rounded-sm"
-                        style={{ background: team.color ?? "var(--muted)" }}
-                      />
+                      <TeamMark color={team.color} imageUrl={team.image_url} size={20} />
                       {team.name}
                     </span>
                   </TableCell>
