@@ -2,11 +2,52 @@ import type { RaidsStanding } from "@/lib/types/v2";
 import { SEGMENT } from "./raids";
 
 const PARTS = [
-  { key: "kc_points", label: "KC", color: SEGMENT.kc },
-  { key: "bonus_points", label: "Party bonus", color: SEGMENT.bonus },
-  { key: "drop_points", label: "Drops", color: SEGMENT.drops },
-  { key: "bounty_points", label: "Bounty", color: SEGMENT.bounty },
+  {
+    key: "kc_points",
+    label: "Clear pts",
+    color: SEGMENT.kc,
+    help: "Base points per player for each raid clear",
+  },
+  {
+    key: "bonus_points",
+    label: "Party bonus",
+    color: SEGMENT.bonus,
+    help: "Extra per player for raiding with 3+ teammates",
+  },
+  {
+    key: "drop_points",
+    label: "Drops",
+    color: SEGMENT.drops,
+    help: "Purples, megarares and pets",
+  },
+  {
+    key: "bounty_points",
+    label: "Bounty",
+    color: SEGMENT.bounty,
+    help: "+100 for the first purple in the featured raid",
+  },
 ] as const;
+
+/** What each colour in the points bar means, for under the leaderboard. */
+export function PointsLegend(): React.ReactElement {
+  return (
+    <ul className="grid gap-1 text-xs text-muted-foreground">
+      {PARTS.map((p) => (
+        <li key={p.key} className="flex items-baseline gap-1.5">
+          <span
+            aria-hidden
+            className="size-2 shrink-0 translate-y-px rounded-sm"
+            style={{ background: p.color }}
+          />
+          <span>
+            <span className="font-medium text-foreground">{p.label}</span> ·{" "}
+            {p.help}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Where a team's points came from, as one stacked bar. */
 export function PointsBar({

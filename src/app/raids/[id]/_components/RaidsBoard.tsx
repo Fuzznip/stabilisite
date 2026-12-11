@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ScrollText, Users } from "lucide-react";
+import { ChartLine, ScrollText, Users } from "lucide-react";
 import {
   EventLeaderboard,
   type LeaderboardTeam,
@@ -15,7 +15,8 @@ import type {
   RaidsStandings,
 } from "@/lib/types/v2";
 import { FeaturedBounty } from "./FeaturedBounty";
-import { PointsBar } from "./PointsBar";
+import { PointsBar, PointsLegend } from "./PointsBar";
+import { PointsOverTimeDialog } from "./PointsOverTimeDialog";
 import { RaidPanel } from "./RaidPanel";
 import { RaidsActivity } from "./RaidsActivity";
 import { RaidsTeamDetail } from "./RaidsTeamDetail";
@@ -56,6 +57,7 @@ function RaidsBoardInner({
   const [raid, setRaid] = useState<RaidKey>("cox");
   const [playersOpen, setPlayersOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [graphOpen, setGraphOpen] = useState(false);
 
   const teams: LeaderboardTeam[] = useMemo(
     () =>
@@ -67,10 +69,7 @@ function RaidsBoardInner({
         imageUrl: team.image_url,
         imageFit: "contain" as const,
         subtitle: (
-          <span className="flex flex-col gap-1">
-            <span>
-              {team.roster_size} players · {team.totals.clears} clears
-            </span>
+          <span className="mt-1 block">
             <PointsBar totals={team.totals} />
           </span>
         ),
@@ -118,6 +117,18 @@ function RaidsBoardInner({
             onSelectTeam={setTeamId}
             bodyHeight="h-[34rem] lg:h-auto lg:min-h-0 lg:flex-1"
             hint="Click a team for details"
+            headerAction={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setGraphOpen(true)}
+                aria-label="Points over time"
+              >
+                <ChartLine className="size-4" />
+                Graph
+              </Button>
+            }
+            footer={<PointsLegend />}
             renderDetail={() =>
               selected ? (
                 <RaidsTeamDetail eventId={eventId} team={selected} />
@@ -160,6 +171,14 @@ function RaidsBoardInner({
       />
 
       <RulesDialog eventId={eventId} open={rulesOpen} onOpenChange={setRulesOpen} />
+
+      <PointsOverTimeDialog
+        eventId={eventId}
+        open={graphOpen}
+        onOpenChange={setGraphOpen}
+        teams={standings.standings}
+        startsAt={config.windows[0]?.starts_at ?? null}
+      />
     </div>
   );
 }
