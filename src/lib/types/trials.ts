@@ -21,6 +21,18 @@ export type Trial = {
 
 export type People = Record<string, { name: string; rank: string }>;
 
+export type TrialIssue = {
+  /** Delivery number; also in the footer of the Discord message, if it arrived. */
+  id: number;
+  trial: number;
+  /** card, welcome, assigned, left, vouch, staff or nudge. */
+  kind: string;
+  /** failed: it did not send. uncertain: the bot cannot tell whether it sent. */
+  status: "failed" | "uncertain";
+  /** Discord ID of the trialist. */
+  applicant?: string;
+};
+
 export type TrialBoardOverview = {
   paused: boolean;
   is_staff: boolean;
@@ -32,7 +44,10 @@ export type TrialBoardOverview = {
     /** Everyone holding the Trial Board role in Discord. */
     members: string[];
     closed: Trial[];
-    issues: { id: number; trial: number; kind: string; status: string }[];
+    /** Discord messages that did not send and are waiting on staff. */
+    issues: TrialIssue[];
+    /** Why the bot is holding all trial messages, as it last reported; null when it is not. */
+    bot_problem?: string | null;
     queued_messages: number;
   } | null;
   people: People;
@@ -73,4 +88,4 @@ export type TrialDetail = {
   viewer: { is_staff: boolean; is_volunteer: boolean; is_applicant: boolean };
 };
 
-export type TrialAction = "join" | "leave" | "vouch" | "close" | "pause" | "resume";
+export type TrialAction = "join" | "leave" | "vouch" | "close" | "pause" | "resume" | "recover";
