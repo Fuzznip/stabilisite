@@ -26,7 +26,7 @@ export async function submitClanApplication(
   application: Application
 ): Promise<ActionResult> {
   const user = await getAuthUser();
-  if (!user?.id) {
+  if (!user?.discordId) {
     return { success: false, error: "You must be logged in to apply" };
   }
   try {
