@@ -1,47 +1,12 @@
 import { Badge } from "@/components/ui/badge";
-import type { People, Trial, TrialStatus } from "@/lib/types/trials";
+import type { People, Trial } from "@/lib/types/trials";
 
-const LABELS: Record<TrialStatus, string> = {
-  availability: "Waiting for availability",
-  open: "Looking for a board member",
-  proposed: "Time offered",
-  booked: "Booked",
-  review: "Staff review",
-  closed: "Closed",
-  cancelled: "Cancelled",
-};
-
-/** What the trialist should understand is happening at each stage. */
-export const NEXT_STEP: Record<TrialStatus, string> = {
-  availability: "The trialist needs to say when they can play.",
-  open: "A board member needs to pick one of the matching times.",
-  proposed: "The trialist needs to confirm the offered time.",
-  booked: "The session is booked. Feedback follows afterwards.",
-  review: "Feedback is in. Staff record the outcome.",
-  closed: "This trial is finished.",
-  cancelled: "This trial was cancelled.",
-};
-
-export function statusLabel(trial: Trial): string {
-  if (trial.status === "closed" && trial.outcome) {
-    return `Closed · ${trial.outcome}`;
-  }
-  return LABELS[trial.status];
-}
-
-export function StatusBadge({ trial }: { trial: Trial }) {
-  const variant =
-    trial.status === "closed" || trial.status === "cancelled"
-      ? "outline"
-      : trial.status === "booked"
-        ? "default"
-        : "secondary";
-  return <Badge variant={variant}>{statusLabel(trial)}</Badge>;
-}
-
-export function personName(people: People, id: string | null): string {
-  if (!id) return "Unassigned";
+export function personName(people: People, id: string): string {
   return people[id]?.name ?? "Unknown member";
+}
+
+export function names(people: People, ids: string[]): string {
+  return ids.map((id) => personName(people, id)).join(", ");
 }
 
 /** "5 days left", "ends today" or "overdue". */
@@ -50,4 +15,30 @@ export function daysLeft(deadline: number, now: number): string {
   if (days < 0) return "Overdue";
   if (days === 0) return "Ends today";
   return days === 1 ? "1 day left" : `${days} days left`;
+}
+
+/** How long the trial's Discord channel has been silent, in whole days. */
+export function quietDays(trial: Trial, now: number): number {
+  return Math.floor((now - (trial.last_activity ?? trial.created)) / 86400);
+}
+
+/** The one thing a board member or staff should know about a trial at a glance. */
+export function StatusBadge({ trial, now, quietAfter }: { trial: Trial; now: number; quietAfter: number }) {
+  if (trial.status !== "open") {
+    return <Badge variant="outline">Closed{trial.outcome ? ` · ${trial.outcome}` : ""}</Badge>;
+  }
+  if (trial.vouches.length > 0) {
+    return (
+      <Badge>
+        {trial.vouches.length} {trial.vouches.length === 1 ? "vouch" : "vouches"}
+      </Badge>
+    );
+  }
+  if (trial.volunteers.length === 0) {
+    return <Badge variant="destructive">Needs a volunteer</Badge>;
+  }
+  if (quietDays(trial, now) >= quietAfter) {
+    return <Badge variant="secondary">Quiet for {quietDays(trial, now)} days</Badge>;
+  }
+  return <Badge variant="secondary">In progress</Badge>;
 }

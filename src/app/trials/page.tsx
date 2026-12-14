@@ -15,14 +15,9 @@ import {
 } from "@/components/ui/table";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getTrialBoard } from "@/lib/fetch/getTrialBoard";
-import type { People, Trial, TrialBoardOverview } from "@/lib/types/trials";
-import {
-  ActionButton,
-  AvailabilityForm,
-  CapacitySelect,
-  LocalTime,
-} from "./_components/TrialControls";
-import { NEXT_STEP, StatusBadge, daysLeft, personName } from "./_components/status";
+import type { Trial, TrialBoardOverview } from "@/lib/types/trials";
+import { ActionButton, LocalTime } from "./_components/TrialControls";
+import { StatusBadge, daysLeft, names, personName } from "./_components/status";
 
 export default async function TrialsPage(): Promise<React.ReactElement> {
   const user = await getAuthUser();
@@ -40,8 +35,7 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
   }
   const board = result.data;
   const onBoard = board.is_staff || board.is_volunteer;
-  const current = board.my_trials.find((t) => t.status !== "closed" && t.status !== "cancelled");
-  const past = board.my_trials.filter((t) => t !== current);
+  const mine = board.my_trials.find((t) => t.status === "open");
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,39 +46,22 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
           <TriangleAlert className="size-4" />
           <AlertTitle>The trial board is paused</AlertTitle>
           <AlertDescription>
-            Staff have paused scheduling. You can still look, but changes are on hold.
+            Staff have paused it. You can still look, but changes are on hold.
           </AlertDescription>
         </Alert>
       )}
 
-      {current && <MyTrial trial={current} board={board} />}
-      {board.is_volunteer && board.volunteer && <MyAvailability board={board} />}
-      {onBoard && <Queue board={board} me={user.discordId} />}
+      {mine && <MyTrial trial={mine} board={board} />}
+      {onBoard && <Queue board={board} />}
       {board.staff && <StaffPanel board={board} />}
 
-      {past.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Your earlier trials</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {past.map((trial) => (
-              <Link key={trial.id} href={`/trials/${trial.id}`} className="flex items-center gap-3">
-                <span>Trial #{trial.id}</span>
-                <StatusBadge trial={trial} />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {!current && !onBoard && past.length === 0 && (
+      {!mine && !onBoard && (
         <Card>
           <CardHeader>
             <CardTitle>No trial yet</CardTitle>
             <CardDescription>
-              Your trial starts when staff accept your clan application. It will show up here,
-              and you&apos;ll have {board.trial_days} days to complete it.
+              Your trial starts when staff accept your clan application, and runs for{" "}
+              {board.days.trial} days. Everything happens in your application channel in Discord.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -93,90 +70,34 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
   );
 }
 
+/** Trialists do everything in Discord; this is just a reassuring summary. */
 function MyTrial({ trial, board }: { trial: Trial; board: TrialBoardOverview }) {
   return (
     <Card className="border-stability">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-3">
-          Your trial <StatusBadge trial={trial} />
-          <Badge variant="outline">{daysLeft(trial.deadline, board.now)}</Badge>
+          Your trial <Badge variant="outline">{daysLeft(trial.deadline, board.now)}</Badge>
         </CardTitle>
         <CardDescription>
-          {trial.status === "availability" && "Tell us when you can play so a board member can join you."}
-          {trial.status === "open" && "We're matching your times with a board member. Nothing to do yet."}
-          {trial.status === "proposed" && "A board member offered a time. Confirm it to book your session."}
-          {trial.status === "booked" && "Your session is booked. See you there."}
-          {trial.status === "review" && "Your session is done. Staff are reviewing the feedback."}
+          {trial.volunteers.length > 0
+            ? `${names(board.people, trial.volunteers)} ${trial.volunteers.length === 1 ? "is" : "are"} helping with your trial. Sort out a time with them in your Discord channel.`
+            : "A trial board volunteer will introduce themselves in your Discord channel soon."}{" "}
+          It ends <LocalTime at={trial.deadline} style="date" />.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-4">
-        {trial.start && (
-          <span>
-            {trial.status === "proposed" ? "Offered: " : "Session: "}
-            <strong>
-              <LocalTime at={trial.start} />
-            </strong>{" "}
-            with {personName(board.people, trial.owner)}
-          </span>
-        )}
-        <Button asChild>
-          <Link href={`/trials/${trial.id}`}>
-            {trial.status === "availability"
-              ? "Set your availability"
-              : trial.status === "proposed"
-                ? "Review the offered time"
-                : "Open your trial"}
-          </Link>
-        </Button>
-      </CardContent>
     </Card>
   );
 }
 
-function MyAvailability({ board }: { board: TrialBoardOverview }) {
-  const me = board.volunteer!;
+function Queue({ board }: { board: TrialBoardOverview }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-3">
-          Your board availability
-          <Badge variant={me.active ? "default" : "secondary"}>
-            {me.active ? "Taking trials" : "Not taking trials"}
-          </Badge>
-          <Badge variant="outline">
-            {me.load} of {me.capacity} trials
-          </Badge>
-        </CardTitle>
+        <CardTitle>Open trials</CardTitle>
         <CardDescription>
-          {me.active
-            ? "You'll be offered trials that match these windows. Saving replaces them."
-            : "Save your availability to start being offered trials."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <AvailabilityForm
-          initial={me.windows.filter(([, end]) => end > board.now)}
-          submitLabel={me.active ? "Save availability" : "Save and start taking trials"}
-        />
-        {me.active && (
-          <div>
-            <ActionButton action="away" done="You won't be offered new trials." variant="outline">
-              Stop taking new trials
-            </ActionButton>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Queue({ board, me }: { board: TrialBoardOverview; me: string }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Trial queue</CardTitle>
-        <CardDescription>
-          Open trials, soonest deadline first. Staff decide every outcome.
+          {board.is_volunteer
+            ? "Pick one up and the trialist is told in their Discord channel, which you are then added to. Arrange a time there, play, and leave a vouch."
+            : "Trial board members pick these up. You record the outcome once vouches are in."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -188,34 +109,49 @@ function Queue({ board, me }: { board: TrialBoardOverview; me: string }) {
               <TableRow>
                 <TableHead>Trialist</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Board member</TableHead>
-                <TableHead>Session</TableHead>
-                <TableHead>Deadline</TableHead>
+                <TableHead>Volunteers</TableHead>
+                <TableHead>Time left</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {board.queue.map((trial) => (
-                <TableRow key={trial.id}>
-                  <TableCell className="font-semibold">
-                    {personName(board.people, trial.applicant)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge trial={trial} />
-                  </TableCell>
-                  <TableCell>
-                    {personName(board.people, trial.owner)}
-                    {trial.owner === me && " (you)"}
-                  </TableCell>
-                  <TableCell>{trial.start ? <LocalTime at={trial.start} /> : "—"}</TableCell>
-                  <TableCell>{daysLeft(trial.deadline, board.now)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild size="sm" variant={trial.can_pick ? "default" : "outline"}>
-                      <Link href={`/trials/${trial.id}`}>{trial.can_pick ? "Pick a time" : "Open"}</Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {board.queue.map((trial) => {
+                const helping = trial.volunteers.includes(board.me);
+                const own = trial.applicant === board.me;
+                return (
+                  <TableRow key={trial.id}>
+                    <TableCell className="font-semibold">
+                      {personName(board.people, trial.applicant)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge trial={trial} now={board.now} quietAfter={board.days.quiet} />
+                    </TableCell>
+                    <TableCell>
+                      {trial.volunteers.length > 0 ? names(board.people, trial.volunteers) : "—"}
+                    </TableCell>
+                    <TableCell>{daysLeft(trial.deadline, board.now)}</TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        {board.is_volunteer && !helping && !own && (
+                          <ActionButton
+                            action="join"
+                            data={{ number: trial.id }}
+                            done={`You're on it. Say hello to ${personName(board.people, trial.applicant)} in their channel.`}
+                            size="sm"
+                          >
+                            Volunteer
+                          </ActionButton>
+                        )}
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/trials/${trial.id}`}>
+                            {helping && !trial.vouches.includes(board.me) ? "Vouch" : "Open"}
+                          </Link>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
@@ -228,103 +164,67 @@ function StaffPanel({ board }: { board: TrialBoardOverview }) {
   const staff = board.staff!;
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Board members</CardTitle>
-          <CardDescription>
-            Anyone with the Trial Board role in Discord. Add or remove people by changing that
-            role; it shows up here on its own.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {staff.volunteers.length === 0 ? (
-            <p className="text-muted-foreground">Nobody holds the Trial Board role yet.</p>
-          ) : (
+      {staff.closed.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recently closed</CardTitle>
+          </CardHeader>
+          <CardContent>
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Taking trials</TableHead>
-                  <TableHead>Holding</TableHead>
-                  <TableHead>At once</TableHead>
-                </TableRow>
-              </TableHeader>
               <TableBody>
-                {staff.volunteers.map((member) => (
-                  <TableRow key={member.user}>
+                {staff.closed.map((trial) => (
+                  <TableRow key={trial.id}>
                     <TableCell className="font-semibold">
-                      {personName(board.people, member.user)}
+                      {personName(board.people, trial.applicant)}
                     </TableCell>
                     <TableCell>
-                      {member.active ? "Yes" : "No, has not set availability"}
+                      <StatusBadge trial={trial} now={board.now} quietAfter={board.days.quiet} />
                     </TableCell>
-                    <TableCell>{member.load}</TableCell>
-                    <TableCell>
-                      <CapacitySelect user={member.user} capacity={member.capacity} />
+                    <TableCell className="text-right">
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/trials/${trial.id}`}>Open</Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Board controls</CardTitle>
+          <CardTitle>Trial board</CardTitle>
           <CardDescription>
-            {staff.queued_messages} Discord{" "}
-            {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent
-            {staff.issues.length > 0 &&
-              `, and ${staff.issues.length} failed. Use /board status in Discord to sort those out`}
-            .
+            Anyone with the Trial Board role in Discord. Add or remove people by changing that
+            role; it shows up here on its own.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          {board.paused ? (
-            <ActionButton action="resume" done="Trial board resumed.">
-              Resume the board
-            </ActionButton>
-          ) : (
-            <ActionButton action="pause" done="Trial board paused." variant="outline">
-              Pause the board
-            </ActionButton>
-          )}
+        <CardContent className="flex flex-col gap-4">
+          <p>{staff.members.length > 0 ? names(board.people, staff.members) : "Nobody holds the role yet."}</p>
+          <p className="text-sm text-muted-foreground">
+            Reminders: a nudge after {board.days.quiet} quiet days in a trial channel, another if
+            there are no vouches {board.days.vouch} days in, and a last call {board.days.closing}{" "}
+            days before a trial ends. {staff.queued_messages} Discord{" "}
+            {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent
+            {staff.issues.length > 0 &&
+              `, and ${staff.issues.length} failed (use /board status in Discord to sort those out)`}
+            .
+          </p>
+          <div>
+            {board.paused ? (
+              <ActionButton action="resume" done="Trial board resumed.">
+                Resume the board
+              </ActionButton>
+            ) : (
+              <ActionButton action="pause" done="Trial board paused." variant="outline">
+                Pause the board
+              </ActionButton>
+            )}
+          </div>
         </CardContent>
       </Card>
-
-      {staff.closed.length > 0 && <ClosedTrials trials={staff.closed} people={board.people} />}
     </>
-  );
-}
-
-function ClosedTrials({ trials, people }: { trials: Trial[]; people: People }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recently closed</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableBody>
-            {trials.map((trial) => (
-              <TableRow key={trial.id}>
-                <TableCell className="font-semibold">{personName(people, trial.applicant)}</TableCell>
-                <TableCell>
-                  <StatusBadge trial={trial} />
-                </TableCell>
-                <TableCell className="text-muted-foreground">{NEXT_STEP[trial.status]}</TableCell>
-                <TableCell className="text-right">
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/trials/${trial.id}`}>Open</Link>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
   );
 }
