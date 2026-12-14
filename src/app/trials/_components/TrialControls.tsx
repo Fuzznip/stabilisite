@@ -238,7 +238,14 @@ export function SlotPicker({
   );
 }
 
-export function FeedbackForm({ trialId }: { trialId: number }) {
+/** `log` records a session that already happened; `feedback` follows a booked one. */
+export function FeedbackForm({
+  trialId,
+  action = "feedback",
+}: {
+  trialId: number;
+  action?: "feedback" | "log";
+}) {
   const { pending, run } = useTrialAction();
   const [recommendation, setRecommendation] = useState("recommend");
   const [notes, setNotes] = useState("");
@@ -272,10 +279,10 @@ export function FeedbackForm({ trialId }: { trialId: number }) {
         className="w-fit"
         disabled={pending || notes.trim().length < 5}
         onClick={() =>
-          run("feedback", { number: trialId, recommendation, notes }, "Feedback sent to staff.")
+          run(action, { number: trialId, recommendation, notes }, "Feedback sent to staff.")
         }
       >
-        Send feedback
+        {action === "log" ? "Log session and send feedback" : "Send feedback"}
       </Button>
     </div>
   );

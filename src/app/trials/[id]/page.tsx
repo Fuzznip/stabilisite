@@ -48,6 +48,8 @@ export default async function TrialPage({
     (viewer.is_staff || viewer.is_applicant || viewer.is_owner);
   const sessionStarted = trial.start !== null && now >= trial.start;
   const canGiveFeedback = viewer.is_owner && trial.status === "booked" && sessionStarted;
+  // The quick path for trials that just happen: no availability, offer or booking.
+  const canLogSession = open && viewer.is_volunteer && !viewer.is_applicant && !canGiveFeedback;
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl">
@@ -137,6 +139,15 @@ export default async function TrialPage({
               taking trials, or you&apos;re already holding as many as you can.
             </p>
           )}
+        </Panel>
+      )}
+
+      {canLogSession && (
+        <Panel
+          title="Already did the trial?"
+          description="If you just played with them, log it here. No scheduling needed; it goes straight to staff. Everyone who took part can log their own notes."
+        >
+          <FeedbackForm trialId={trial.id} action="log" />
         </Panel>
       )}
 

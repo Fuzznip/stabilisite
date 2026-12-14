@@ -94,6 +94,7 @@ export type TrialAction =
   | "confirm"
   | "reopen"
   | "feedback"
+  | "log"
   | "close"
   | "pause"
   | "resume"
