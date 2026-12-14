@@ -57,7 +57,17 @@ import { getRankApplications } from "@/lib/db/rank";
 import { getRanks } from "@/lib/fetch/getRanks";
 import getUser from "@/lib/fetch/getUser";
 
-export default async function ApplicationPage(): Promise<React.ReactElement> {
+const TABS = ["clan", "diary", "raids", "ranks"];
+
+export default async function ApplicationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}): Promise<React.ReactElement> {
+  // Discord notifications link straight to a tab with ?tab=<name>.
+  const { tab } = await searchParams;
+  const initialTab = typeof tab === "string" && TABS.includes(tab) ? tab : "clan";
+
   const applications = await getApplications();
   const diaryApplications = await getDiaryApplications();
   const raidTierApplications = await getRaidTierApplications();
@@ -77,7 +87,7 @@ export default async function ApplicationPage(): Promise<React.ReactElement> {
   return (
     <div className="flex flex-col gap-8 mx-auto sm:mx-0">
       <h1 className="text-3xl font-bold">Applications</h1>
-      <Tabs defaultValue="clan">
+      <Tabs defaultValue={initialTab}>
         <TabsList className="py-1 h-auto mb-4 flex items-center gap-4 w-fit">
           <TabsTrigger value="clan" className="flex items-center text-lg">
             <span>Clan</span>
