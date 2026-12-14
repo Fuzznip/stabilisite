@@ -28,6 +28,8 @@ export default async function TrialPage({
   // Not yours to see and not existing look the same from outside.
   if (!result.ok) notFound();
   const { trial, vouches, people, viewer, now, me } = result.data;
+  // For the trial board and staff only, like the list it belongs to.
+  if (!viewer.is_staff && !viewer.is_volunteer) notFound();
 
   const open = trial.status === "open";
   const trialist = personName(people, trial.applicant);

@@ -27,7 +27,6 @@ export type TrialBoardOverview = {
   is_volunteer: boolean;
   /** The signed-in user's Discord ID. */
   me: string;
-  my_trials: Trial[];
   queue: Trial[];
   staff: {
     /** Everyone holding the Trial Board role in Discord. */
@@ -40,6 +39,18 @@ export type TrialBoardOverview = {
   now: number;
   /** Trial length and the three reminder thresholds, in days. */
   days: { trial: number; quiet: number; vouch: number; closing: number };
+};
+
+/** One member's own standing: shown on their profile, and decides who sees the Trials tab. */
+export type TrialSelf = {
+  is_staff: boolean;
+  is_volunteer: boolean;
+  /** Their own open trial, if they are on one. */
+  trial: Trial | null;
+  /** Names of that trial's volunteers. */
+  people: People;
+  now: number;
+  trial_days: number;
 };
 
 export type Recommendation = "recommend" | "more_time" | "concern";

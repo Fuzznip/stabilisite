@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api";
-import type { TrialBoardOverview, TrialDetail } from "@/lib/types/trials";
+import type { TrialBoardOverview, TrialDetail, TrialSelf } from "@/lib/types/trials";
 
 export type TrialBoardResult<T> =
   | { ok: true; data: T }
@@ -19,7 +19,16 @@ async function read<T>(path: string): Promise<TrialBoardResult<T>> {
   }
 }
 
-/** Everything the signed-in user may see on the trials page. */
+/**
+ * A member's own standing with the trial board, or null when the feature is
+ * off or unreachable. Callers treat null as "nothing to show".
+ */
+export async function getTrialSelf(discordId: string): Promise<TrialSelf | null> {
+  const result = await read<TrialSelf>(`/trial-board/site/me?user_id=${encodeURIComponent(discordId)}`);
+  return result.ok ? result.data : null;
+}
+
+/** The trials page, for trial board members and staff. */
 export function getTrialBoard(discordId: string) {
   return read<TrialBoardOverview>(`/trial-board/site/overview?user_id=${encodeURIComponent(discordId)}`);
 }

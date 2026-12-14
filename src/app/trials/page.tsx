@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -15,8 +14,8 @@ import {
 } from "@/components/ui/table";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getTrialBoard } from "@/lib/fetch/getTrialBoard";
-import type { Trial, TrialBoardOverview } from "@/lib/types/trials";
-import { ActionButton, LocalTime } from "./_components/TrialControls";
+import type { TrialBoardOverview } from "@/lib/types/trials";
+import { ActionButton } from "./_components/TrialControls";
 import { StatusBadge, daysLeft, names, personName } from "./_components/status";
 
 export default async function TrialsPage(): Promise<React.ReactElement> {
@@ -34,8 +33,8 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
     );
   }
   const board = result.data;
-  const onBoard = board.is_staff || board.is_volunteer;
-  const mine = board.my_trials.find((t) => t.status === "open");
+  // For the trial board and staff only. Trialists see their trial on their profile.
+  if (!board.is_staff && !board.is_volunteer) notFound();
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,41 +50,9 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
         </Alert>
       )}
 
-      {mine && <MyTrial trial={mine} board={board} />}
-      {onBoard && <Queue board={board} />}
+      <Queue board={board} />
       {board.staff && <StaffPanel board={board} />}
-
-      {!mine && !onBoard && (
-        <Card>
-          <CardHeader>
-            <CardTitle>No trial yet</CardTitle>
-            <CardDescription>
-              Your trial starts when staff accept your clan application, and runs for{" "}
-              {board.days.trial} days. Everything happens in your application channel in Discord.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
     </div>
-  );
-}
-
-/** Trialists do everything in Discord; this is just a reassuring summary. */
-function MyTrial({ trial, board }: { trial: Trial; board: TrialBoardOverview }) {
-  return (
-    <Card className="border-stability">
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-3">
-          Your trial <Badge variant="outline">{daysLeft(trial.deadline, board.now)}</Badge>
-        </CardTitle>
-        <CardDescription>
-          {trial.volunteers.length > 0
-            ? `${names(board.people, trial.volunteers)} ${trial.volunteers.length === 1 ? "is" : "are"} helping with your trial. Sort out a time with them in your Discord channel.`
-            : "A trial board volunteer will introduce themselves in your Discord channel soon."}{" "}
-          It ends <LocalTime at={trial.deadline} style="date" />.
-        </CardDescription>
-      </CardHeader>
-    </Card>
   );
 }
 

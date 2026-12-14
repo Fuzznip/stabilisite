@@ -8,6 +8,7 @@ import { Popover } from "@/components/ui/popover";
 import { PopoverContent, PopoverTrigger } from "@radix-ui/react-popover";
 import { Button } from "@/components/ui/button";
 import { getAuthUser } from "../../lib/fetch/getAuthUser";
+import { getTrialSelf } from "@/lib/fetch/getTrialBoard";
 import { ChevronDown } from "lucide-react";
 import { getDiaries } from "../../lib/fetch/getDiaries";
 import { getDiaryEntries } from "@/lib/fetch/getDiaryEntries";
@@ -20,6 +21,10 @@ import type { RaidName } from "@/lib/types";
 
 export default async function NavBar(): Promise<React.ReactElement> {
   const user = await getAuthUser();
+  // The Trials tab is for the trial board and staff. Trialists see their own
+  // trial on their profile instead.
+  const trials = user?.discordId ? await getTrialSelf(user.discordId) : null;
+  const showTrials = Boolean(trials?.is_staff || trials?.is_volunteer);
   return (
     <div className="flex w-full h-16 px-2 sm:px-4 justify-between items-center mt-2">
       <div className="flex items-center h-full w-full">
@@ -35,7 +40,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
             className="object-contain"
           />
         </Link>
-        <NavBarLinks user={user} />
+        <NavBarLinks user={user} showTrials={showTrials} />
       </div>
       <div className="flex items-center gap-2">
         {user && !user.isMember && (

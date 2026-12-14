@@ -28,6 +28,7 @@ import { getDiaryEntries } from "@/lib/fetch/getDiaryEntries";
 import { getRaidTierApplications } from "@/lib/db/raidTier";
 import { getRaids } from "@/lib/fetch/getRaids";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { OwnTrial } from "./_components/OwnTrial";
 
 export default async function ProfilePage({
   params,
@@ -41,6 +42,7 @@ export default async function ProfilePage({
     <>
       <ProfileSearch users={users || []} />
       <ProfileHeader user={user} />
+      <OwnTrial profileDiscordId={user.discordId} />
       <ProfileStats user={user} />
     </>
   ) : (

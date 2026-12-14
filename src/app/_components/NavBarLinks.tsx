@@ -30,8 +30,11 @@ const EVENT_ROUTES = ["/events", "/conquest", "/bingo", "/botw"];
 
 export default function NavBarLinks({
   user,
+  showTrials = false,
 }: {
   user: User | null;
+  /** True for trial board members and staff. */
+  showTrials?: boolean;
 }): React.ReactElement {
   const pathname = usePathname();
   const tabs = [
@@ -46,9 +49,8 @@ export default function NavBarLinks({
   if (user?.isAdmin) {
     tabs.push({ href: "/applications", title: "Applications" });
   }
-  // Shown to anyone signed in: trialists, board members and staff each see
-  // their own part of the page, and everyone else sees how a trial starts.
-  if (user) {
+  // The page enforces this itself; trialists follow their trial on their profile.
+  if (showTrials) {
     tabs.push({ href: "/trials", title: "Trials" });
   }
 
