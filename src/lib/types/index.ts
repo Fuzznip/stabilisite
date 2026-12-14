@@ -222,6 +222,17 @@ export type ApplicationResponse = {
   user_id: string;
   verdict_reason: string | null;
   verdict_timestamp: string;
+  // Hiscores check made at submission. meets_requirements is null when the
+  // lookup failed or the application predates the check.
+  meets_requirements: boolean | null;
+  total_level: number | null;
+  combat_level: number | null;
+};
+
+/** What the backend returns when a clan application is submitted. */
+export type ApplicationCreatedResponse = ApplicationResponse & {
+  minimum_total_level: number;
+  minimum_combat_level: number;
 };
 
 export type Application = Partial<{
@@ -231,10 +242,14 @@ export type Application = Partial<{
   referral: string;
   reason: string;
   goals: string;
+  /** Pending, Invited (accepted, invitation sent), Accepted (trial started) or Rejected. */
   status: string;
   verdictReason: string;
   verdictDate: Date;
   date: Date;
+  meetsRequirements: boolean | null;
+  totalLevel: number | null;
+  combatLevel: number | null;
 }>;
 
 export type RaidTierApplication = Partial<{
