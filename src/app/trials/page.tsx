@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getTrialBoard } from "@/lib/fetch/getTrialBoard";
-import type { TrialBoardOverview } from "@/lib/types/trials";
+import type { TrialBoardOverview, TrialIssue } from "@/lib/types/trials";
 import { ActionButton } from "./_components/TrialControls";
 import { StatusBadge, daysLeft, names, personName } from "./_components/status";
 
@@ -45,10 +45,24 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
           <TriangleAlert className="size-4" />
           <AlertTitle>The trial board is paused</AlertTitle>
           <AlertDescription>
-            Staff have paused it. You can still look, but changes are on hold.
+            Staff have paused it. You can still look, but changes and Discord messages are on hold
+            until staff resume it.
           </AlertDescription>
         </Alert>
       )}
+
+      {board.staff?.bot_problem && (
+        <Alert className="bg-muted">
+          <TriangleAlert className="size-4" />
+          <AlertTitle>The bot is holding trial messages</AlertTitle>
+          <AlertDescription>
+            {board.staff.bot_problem} Nothing is lost: once that is fixed in Discord, messages go
+            out again by themselves within a minute.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {board.staff && board.staff.issues.length > 0 && <Issues board={board} />}
 
       <Queue board={board} />
       {board.staff && <StaffPanel board={board} />}
@@ -64,7 +78,7 @@ function Queue({ board }: { board: TrialBoardOverview }) {
         <CardDescription>
           {board.is_volunteer
             ? "Pick one up and the trialist is told in their Discord channel, which you are then added to. Arrange a time there, play, and leave a vouch."
-            : "Trial board members pick these up. You record the outcome once vouches are in."}
+            : "The Trial Board picks these up. You record the outcome once vouches are in."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -76,7 +90,7 @@ function Queue({ board }: { board: TrialBoardOverview }) {
               <TableRow>
                 <TableHead>Trialist</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Volunteers</TableHead>
+                <TableHead>Trial Board</TableHead>
                 <TableHead>Time left</TableHead>
                 <TableHead />
               </TableRow>
@@ -106,7 +120,7 @@ function Queue({ board }: { board: TrialBoardOverview }) {
                             done={`You're on it. Say hello to ${personName(board.people, trial.applicant)} in their channel.`}
                             size="sm"
                           >
-                            Volunteer
+                            Pick up
                           </ActionButton>
                         )}
                         <Button asChild size="sm" variant="outline">
@@ -122,6 +136,75 @@ function Queue({ board }: { board: TrialBoardOverview }) {
             </TableBody>
           </Table>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const MESSAGE_KINDS: Record<string, string> = {
+  card: "Card in the board's channel",
+  welcome: "Welcome message",
+  assigned: "Trial Board member joining announcement",
+  left: "Trial Board member stepping back announcement",
+  vouch: "Vouch for the staff channel",
+  staff: "Notice for the staff channel",
+  nudge: "Reminder",
+};
+
+/** Staff only: Discord messages that did not send, which hold up that trial's later messages. */
+function Issues({ board }: { board: TrialBoardOverview }) {
+  const issues = board.staff!.issues;
+  const describe = (issue: TrialIssue) =>
+    issue.status === "uncertain"
+      ? `The bot can't tell whether this sent. Look in Discord for a message with the footer "Trial ${issue.trial} · delivery ${issue.id}": if it's there, drop this; if not, send it again.`
+      : "This didn't send.";
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Messages that didn&apos;t send</CardTitle>
+        <CardDescription>
+          A trial&apos;s later Discord messages wait until each of these is sent again or dropped.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableBody>
+            {issues.map((issue) => (
+              <TableRow key={issue.id}>
+                <TableCell className="font-semibold">
+                  <Link href={`/trials/${issue.trial}`} className="hover:underline">
+                    {issue.applicant ? personName(board.people, issue.applicant) : `Trial ${issue.trial}`}
+                  </Link>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <div>{MESSAGE_KINDS[issue.kind] ?? "Message"}</div>
+                  <div className="text-sm text-muted-foreground">{describe(issue)}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-2">
+                    <ActionButton
+                      action="recover"
+                      data={{ delivery: issue.id, status: "pending" }}
+                      done="Queued to send again."
+                      size="sm"
+                    >
+                      Send again
+                    </ActionButton>
+                    <ActionButton
+                      action="recover"
+                      data={{ delivery: issue.id, status: "cancelled" }}
+                      done="Dropped."
+                      size="sm"
+                      variant="outline"
+                    >
+                      Drop it
+                    </ActionButton>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );
@@ -175,18 +258,20 @@ function StaffPanel({ board }: { board: TrialBoardOverview }) {
             within {board.days.unclaimed} days; in the trial channel, a nudge after{" "}
             {board.days.quiet} quiet days, another if there are no vouches {board.days.vouch} days
             in, and a last call {board.days.closing} days before the trial ends.{" "}{staff.queued_messages} Discord{" "}
-            {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent
-            {staff.issues.length > 0 &&
-              `, and ${staff.issues.length} failed (use /board status in Discord to sort those out)`}
-            .
+            {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent.
           </p>
-          <div>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">
+              {board.paused
+                ? "The board is paused: nobody can join, vouch or close a trial, and no Discord messages go out."
+                : "The board runs by itself, including after the bot restarts. Pausing is an emergency stop: no changes and no Discord messages until you resume."}
+            </p>
             {board.paused ? (
-              <ActionButton action="resume" done="Trial board resumed.">
+              <ActionButton action="resume" done="Trial board resumed." className="w-fit">
                 Resume the board
               </ActionButton>
             ) : (
-              <ActionButton action="pause" done="Trial board paused." variant="outline">
+              <ActionButton action="pause" done="Trial board paused." variant="outline" className="w-fit">
                 Pause the board
               </ActionButton>
             )}

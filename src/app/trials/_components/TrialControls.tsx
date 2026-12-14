@@ -42,6 +42,7 @@ export function ActionButton({
   children,
   variant = "default",
   size = "default",
+  className,
 }: {
   action: TrialAction;
   data?: Record<string, unknown>;
@@ -49,10 +50,17 @@ export function ActionButton({
   children: React.ReactNode;
   variant?: ButtonVariant;
   size?: "default" | "sm";
+  className?: string;
 }) {
   const { pending, run } = useTrialAction();
   return (
-    <Button variant={variant} size={size} disabled={pending} onClick={() => run(action, data, done)}>
+    <Button
+      variant={variant}
+      size={size}
+      className={className}
+      disabled={pending}
+      onClick={() => run(action, data, done)}
+    >
       {children}
     </Button>
   );

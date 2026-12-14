@@ -35,7 +35,7 @@ export function StatusBadge({ trial, now, quietAfter }: { trial: Trial; now: num
     );
   }
   if (trial.volunteers.length === 0) {
-    return <Badge variant="destructive">Needs a volunteer</Badge>;
+    return <Badge variant="destructive">Not picked up</Badge>;
   }
   if (quietDays(trial, now) >= quietAfter) {
     return <Badge variant="secondary">Quiet for {quietDays(trial, now)} days</Badge>;

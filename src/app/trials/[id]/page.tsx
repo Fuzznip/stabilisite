@@ -65,7 +65,7 @@ export default async function TrialPage({
           <Fact label="Ends">
             <LocalTime at={trial.deadline} style="date" />
           </Fact>
-          <Fact label="Volunteers">
+          <Fact label="Trial Board">
             {trial.volunteers.length > 0 ? names(people, trial.volunteers) : "Nobody yet"}
           </Fact>
           <Fact label="Vouches">
@@ -86,7 +86,7 @@ export default async function TrialPage({
       {open && onBoard && !helping && (
         <Panel
           title="Help with this trial"
-          description={`${trialist} is told in their Discord channel that you'll be one of their volunteers, and you're added to it. Work out a time together there.`}
+          description={`${trialist} is told in their Discord channel that you'll be helping with their trial, and you're added to it. Work out a time together there.`}
         >
           <div>
             <ActionButton
@@ -94,7 +94,7 @@ export default async function TrialPage({
               data={{ number: trial.id }}
               done={`You're on it. Say hello to ${trialist} in their channel.`}
             >
-              Volunteer
+              Pick up
             </ActionButton>
           </div>
         </Panel>
@@ -106,7 +106,7 @@ export default async function TrialPage({
           description={
             helping
               ? "Once you've played together, tell staff what you saw."
-              : "Already played with them? You can vouch without volunteering first."
+              : "Already played with them? You can vouch without picking the trial up first."
           }
         >
           <VouchForm trialId={trial.id} />

@@ -30,11 +30,11 @@ export async function OwnTrial({
     day: "numeric",
     timeZone: "America/New_York",
   });
-  const volunteers = trial.volunteers.map((id) => people[id]?.name ?? "a board member");
+  const volunteers = trial.volunteers.map((id) => people[id]?.name ?? "a Trial Board member");
   const helping =
     volunteers.length === 0
-      ? "A trial board volunteer will introduce themselves in your Discord channel soon."
-      : `${new Intl.ListFormat("en", { type: "conjunction" }).format(volunteers)} ${volunteers.length === 1 ? "is" : "are"} your trial board ${volunteers.length === 1 ? "volunteer" : "volunteers"}. Sort out a time to play with them in your Discord channel.`;
+      ? "Someone from the Trial Board will introduce themselves in your Discord channel soon."
+      : `${new Intl.ListFormat("en", { type: "conjunction" }).format(volunteers)} ${volunteers.length === 1 ? "is" : "are"} on your trial from the Trial Board. Sort out a time to play with them in your Discord channel.`;
 
   return (
     <Card className="border-stability">
