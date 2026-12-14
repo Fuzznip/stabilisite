@@ -1,9 +1,21 @@
 import { auth } from "@/auth";
 import { getStoredUser } from "@/lib/db/user";
 import { User } from "@/lib/types";
+import { viewAsUserId } from "@/lib/dev/viewAs";
 
 export async function getAuthUser(): Promise<User | null> {
-  const session = await auth();
+  // Local development can stand in for Discord sign-in; see lib/dev/viewAs.
+  const viewAs = await viewAsUserId();
+  const session = viewAs
+    ? {
+        user: {
+          id: viewAs,
+          name: "Local developer",
+          image: "https://cdn.discordapp.com/embed/avatars/0.png",
+          inStabilityDiscord: true,
+        },
+      }
+    : await auth();
   if (!session?.user?.id) {
     return null;
   }
