@@ -11,7 +11,9 @@ import {
 } from "@/lib/types";
 import { differenceInCalendarDays, formatDistanceToNow } from "date-fns";
 import acceptApplication from "./_actions/acceptApplication";
+import inviteApplication from "./_actions/inviteApplication";
 import rejectApplication from "./_actions/rejectApplication";
+import ClanActionButton from "./_components/ClanActionButton";
 import RejectModal from "./_components/RejectModal";
 import AcceptButton from "./_components/AcceptButton";
 import {
@@ -93,8 +95,8 @@ export default async function ApplicationPage({
             <span>Clan</span>
             <Badge className="ml-2 bg-foreground text-background">
               {
-                applications.filter(
-                  (application) => application.status === "Pending",
+                applications.filter((application) =>
+                  isOpen(application.status),
                 ).length
               }
             </Badge>
@@ -228,18 +230,54 @@ function ClanApplications({
                 </span>
                 <span className="text-foreground">{application.goals}</span>
               </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground mb-1">
+                  Minimum requirements
+                </span>
+                <ClanRequirementsCheck application={application} />
+              </div>
             </div>
+            {/* Below the minimum requirements, the only option is to reject. */}
             {application.status === "Pending" && (
               <div className="w-fit flex items-center gap-2 ml-auto mt-2 h-10">
                 <RejectModal
                   applicationId={application.id || ""}
                   rejectAction={rejectApplication}
                 />
-                <form
-                  action={acceptApplication.bind(null, application.id || "")}
-                >
-                  <AcceptButton />
-                </form>
+                {application.meetsRequirements !== false && (
+                  <ClanActionButton
+                    applicationId={application.id || ""}
+                    action={inviteApplication}
+                    label="Accept"
+                    pendingLabel="Sending invitation..."
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Accepted and sent the invitation; waiting on the in-game invite. */}
+            {application.status === "Invited" && (
+              <div className="flex flex-col items-end gap-1 mt-2">
+                <span className="text-sm text-muted-foreground">
+                  Invitation sent in Discord
+                </span>
+                <div className="w-fit flex items-center gap-2 h-10">
+                  <RejectModal
+                    applicationId={application.id || ""}
+                    rejectAction={rejectApplication}
+                    triggerLabel="Cancel application"
+                    title="Cancel Application"
+                    reasonLabel="Reason for cancelling"
+                    confirmLabel="Confirm Cancellation"
+                    pendingLabel="Cancelling..."
+                  />
+                  <ClanActionButton
+                    applicationId={application.id || ""}
+                    action={acceptApplication}
+                    label="Start trial"
+                    pendingLabel="Starting trial..."
+                  />
+                </div>
               </div>
             )}
 
@@ -274,6 +312,40 @@ function ClanApplications({
         );
       })}
     </ul>
+  );
+}
+
+function ClanRequirementsCheck({
+  application,
+}: {
+  application: Application;
+}): React.ReactElement {
+  const levels =
+    application.totalLevel != null && application.combatLevel != null
+      ? `${application.totalLevel} total level, ${application.combatLevel} combat`
+      : null;
+
+  if (application.meetsRequirements === false) {
+    return (
+      <span className="text-red-500/80 flex items-center gap-1">
+        <CircleX className="size-4 shrink-0" />
+        Not met{levels && `: ${levels}`}
+      </span>
+    );
+  }
+  if (application.meetsRequirements === true) {
+    return (
+      <span className="text-green-500/80 flex items-center gap-1">
+        <CircleCheck className="size-4 shrink-0" />
+        Met{levels && `: ${levels}`}
+      </span>
+    );
+  }
+  return (
+    <span className="text-muted-foreground flex items-center gap-1">
+      <Info className="size-4 shrink-0" />
+      Not checked: look the account up on the hiscores
+    </span>
   );
 }
 
@@ -738,12 +810,17 @@ async function RankApplications({
   );
 }
 
+/** Still needs something from staff. "Invited" only applies to clan applications. */
+function isOpen(status?: string): boolean {
+  return status === "Pending" || status === "Invited";
+}
+
 function sortApplications(
   applications: { status?: string; date?: Date; verdictDate?: Date }[],
 ): { status?: string; date?: Date; verdictDate?: Date }[] {
   const apps = applications.sort((a, b) => {
-    const aIsPending = a.status === "Pending";
-    const bIsPending = b.status === "Pending";
+    const aIsPending = isOpen(a.status);
+    const bIsPending = isOpen(b.status);
 
     if (aIsPending && !bIsPending) return -1;
     if (!aIsPending && bIsPending) return 1;

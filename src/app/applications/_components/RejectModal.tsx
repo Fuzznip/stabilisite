@@ -18,11 +18,22 @@ type RejectAction = (id: string, reason: string) => Promise<void>;
 interface RejectModalProps {
   applicationId: string;
   rejectAction: RejectAction;
+  /** Wording, for uses other than a plain rejection (e.g. cancelling). */
+  triggerLabel?: string;
+  title?: string;
+  reasonLabel?: string;
+  confirmLabel?: string;
+  pendingLabel?: string;
 }
 
 export default function RejectModal({
   applicationId,
   rejectAction,
+  triggerLabel = "Reject",
+  title = "Reject Application",
+  reasonLabel = "Rejection reason",
+  confirmLabel = "Confirm Rejection",
+  pendingLabel = "Rejecting...",
 }: RejectModalProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -42,18 +53,18 @@ export default function RejectModal({
           className="text-red-500 border-red-500 hover:cursor-pointer"
           variant="outline"
         >
-          Reject
+          {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Reject Application</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="rejection-reason">Rejection reason</Label>
+          <Label htmlFor="rejection-reason">{reasonLabel}</Label>
           <Textarea
             id="rejection-reason"
-            placeholder="Provide a reason for rejection..."
+            placeholder="Provide a reason..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={4}
@@ -69,7 +80,7 @@ export default function RejectModal({
             disabled={isPending || !reason.trim()}
             onClick={handleSubmit}
           >
-            {isPending ? "Rejecting..." : "Confirm Rejection"}
+            {isPending ? pendingLabel : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
