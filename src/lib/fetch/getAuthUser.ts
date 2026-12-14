@@ -9,7 +9,7 @@ export async function getAuthUser(): Promise<User | null> {
   }
   try {
     const storedUser = await getStoredUser(session.user);
-    if (!storedUser) return { ...session.user };
+    if (!storedUser) return { ...session.user, discordId: session.user.id };
 
     const user: User = {
       id: storedUser.id,

@@ -6,7 +6,7 @@ export async function createApplication(
   application: Application
 ): Promise<UserResponse> {
   const clanApplication = {
-    user_id: user.id,
+    user_id: user.discordId,
     runescape_name: application.runescapeName,
     referral: application.referral,
     reason: application.reason,
