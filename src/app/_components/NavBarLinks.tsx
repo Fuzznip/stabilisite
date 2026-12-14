@@ -10,6 +10,7 @@ import {
   Grid3X3,
   Map,
   CalendarDays,
+  Swords,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,6 +21,7 @@ const iconMap: Record<string, React.ElementType> = {
   Leaderboards: Trophy,
   Applications: FileText,
   Events: CalendarDays,
+  Trials: Swords,
 };
 
 /** Event pages live under their own type-specific route, so the Events tab has
@@ -43,6 +45,11 @@ export default function NavBarLinks({
   // tab just keeps a non-admin from clicking through to a "Page not found".
   if (user?.isAdmin) {
     tabs.push({ href: "/applications", title: "Applications" });
+  }
+  // Shown to anyone signed in: trialists, board members and staff each see
+  // their own part of the page, and everyone else sees how a trial starts.
+  if (user) {
+    tabs.push({ href: "/trials", title: "Trials" });
   }
 
   const isActive = (href: string) => {

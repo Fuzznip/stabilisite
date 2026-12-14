@@ -7,6 +7,8 @@ import { ThemedBackground } from "./_components/ThemedBackground";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { viewAsChoices, viewAsEnabled, viewAsUserId } from "@/lib/dev/viewAs";
+import { ViewAsSwitcher } from "./_components/ViewAsSwitcher";
 
 const lato = Lato({
   subsets: ["latin"],
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   description: "The webpage for all things Stability OSRS",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -47,6 +49,9 @@ export default function RootLayout({
             {children}
           </div>
           <Toaster richColors />
+          {viewAsEnabled() && (
+            <ViewAsSwitcher choices={viewAsChoices()} current={await viewAsUserId()} />
+          )}
           <Analytics />
           <SpeedInsights />
         </ThemeProvider>
