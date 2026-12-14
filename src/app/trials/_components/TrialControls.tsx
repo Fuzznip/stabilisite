@@ -108,7 +108,7 @@ export function VouchForm({ trialId }: { trialId: number }) {
           maxLength={1800}
           rows={5}
         />
-        <span className="text-sm text-muted-foreground">Only staff can read this.</span>
+        <span className="text-sm text-muted-foreground">Only staff and you can read this.</span>
       </div>
       <Button
         className="w-fit"

@@ -36,6 +36,7 @@ export default async function TrialPage({
   const helping = trial.volunteers.includes(me);
   const vouched = trial.vouches.includes(me);
   const onBoard = viewer.is_volunteer && !viewer.is_applicant;
+  const mine = vouches.find((entry) => entry.author === me);
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl">
@@ -113,7 +114,21 @@ export default async function TrialPage({
       )}
 
       {open && onBoard && vouched && (
-        <Panel title="You've vouched" description="Staff have your notes. Thanks for helping." />
+        <Panel
+          title="You've vouched"
+          description="Staff have your notes. Only you and staff can read them."
+        >
+          {mine && (
+            <>
+              <div>
+                <Badge variant={mine.recommendation === "recommend" ? "default" : "secondary"}>
+                  {RECOMMENDATIONS[mine.recommendation]}
+                </Badge>
+              </div>
+              <p className="whitespace-pre-wrap">{mine.notes}</p>
+            </>
+          )}
+        </Panel>
       )}
 
       {viewer.is_staff && (

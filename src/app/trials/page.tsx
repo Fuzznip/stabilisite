@@ -171,9 +171,10 @@ function StaffPanel({ board }: { board: TrialBoardOverview }) {
         <CardContent className="flex flex-col gap-4">
           <p>{staff.members.length > 0 ? names(board.people, staff.members) : "Nobody holds the role yet."}</p>
           <p className="text-sm text-muted-foreground">
-            Reminders: a nudge after {board.days.quiet} quiet days in a trial channel, another if
-            there are no vouches {board.days.vouch} days in, and a last call {board.days.closing}{" "}
-            days before a trial ends. {staff.queued_messages} Discord{" "}
+            Reminders: a ping here in the board&apos;s Discord channel if nobody picks a trial up
+            within {board.days.unclaimed} days; in the trial channel, a nudge after{" "}
+            {board.days.quiet} quiet days, another if there are no vouches {board.days.vouch} days
+            in, and a last call {board.days.closing} days before the trial ends.{" "}{staff.queued_messages} Discord{" "}
             {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent
             {staff.issues.length > 0 &&
               `, and ${staff.issues.length} failed (use /board status in Discord to sort those out)`}

@@ -15,7 +15,7 @@ export type Trial = {
   has_channel: boolean;
   /** Discord IDs of board members who said they will help. */
   volunteers: string[];
-  /** Discord IDs of board members who have vouched; the notes are staff-only. */
+  /** Discord IDs of board members who have vouched; notes are for staff and their author. */
   vouches: string[];
 };
 
@@ -37,8 +37,8 @@ export type TrialBoardOverview = {
   } | null;
   people: People;
   now: number;
-  /** Trial length and the three reminder thresholds, in days. */
-  days: { trial: number; quiet: number; vouch: number; closing: number };
+  /** Trial length and the reminder thresholds, in days. */
+  days: { trial: number; quiet: number; vouch: number; closing: number; unclaimed: number };
 };
 
 /** One member's own standing: shown on their profile, and decides who sees the Trials tab. */
@@ -64,7 +64,7 @@ export type Vouch = {
 
 export type TrialDetail = {
   trial: Trial;
-  /** Empty unless the viewer is staff. */
+  /** Every vouch for staff; a board member gets only their own; empty for anyone else. */
   vouches: Vouch[];
   people: People;
   paused: boolean;
