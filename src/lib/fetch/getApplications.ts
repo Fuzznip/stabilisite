@@ -16,6 +16,9 @@ export async function getApplications(): Promise<Application[]> {
         verdictReason: application.verdict_reason,
         verdictDate: new Date(application.verdict_timestamp),
         date: new Date(application.timestamp),
+        meetsRequirements: application.meets_requirements ?? null,
+        totalLevel: application.total_level ?? null,
+        combatLevel: application.combat_level ?? null,
       }))
     );
 }

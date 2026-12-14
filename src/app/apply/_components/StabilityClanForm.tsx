@@ -9,7 +9,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import Link from "next/link";
-import { submitClanApplication } from "../_actions/submitClanApplication";
+import {
+  BelowRequirements,
+  submitClanApplication,
+} from "../_actions/submitClanApplication";
 import { toast } from "sonner";
 
 const formSchema = z.object({
@@ -25,13 +28,33 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 export default function StabilityClanForm() {
   const [applied, setApplied] = useState(false);
-  return applied ? <AppliedMessage /> : <ClanForm setApplied={setApplied} />;
+  const [belowRequirements, setBelowRequirements] =
+    useState<BelowRequirements | null>(null);
+
+  if (belowRequirements) {
+    return (
+      <BelowRequirementsMessage
+        result={belowRequirements}
+        onRetry={() => setBelowRequirements(null)}
+      />
+    );
+  }
+  return applied ? (
+    <AppliedMessage />
+  ) : (
+    <ClanForm
+      setApplied={setApplied}
+      setBelowRequirements={setBelowRequirements}
+    />
+  );
 }
 
 function ClanForm({
   setApplied,
+  setBelowRequirements,
 }: {
   setApplied: (applied: boolean) => void;
+  setBelowRequirements: (result: BelowRequirements) => void;
 }): React.ReactElement {
   const {
     register,
@@ -43,7 +66,9 @@ function ClanForm({
 
   const onSubmit = async (data: FormData) => {
     const result = await submitClanApplication(data);
-    if (result.success) {
+    if (result.success && result.belowRequirements) {
+      setBelowRequirements(result.belowRequirements);
+    } else if (result.success) {
       setApplied(true);
     } else {
       toast.error(
@@ -122,6 +147,52 @@ function ClanForm({
         Submit
       </Button>
     </form>
+  );
+}
+
+function BelowRequirementsMessage({
+  result,
+  onRetry,
+}: {
+  result: BelowRequirements;
+  onRetry: () => void;
+}): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-4 mt-8">
+      <p className="text-lg">
+        Unfortunately you don&apos;t meet the minimum requirements to join the
+        clan. Our current minimum requirements are{" "}
+        <span className="font-bold">
+          {result.minimumTotalLevel} total level
+        </span>{" "}
+        and{" "}
+        <span className="font-bold">
+          {result.minimumCombatLevel} combat
+        </span>
+        .
+      </p>
+      {result.totalLevel !== null && result.combatLevel !== null && (
+        <p className="text-muted-foreground">
+          The hiscores show {result.runescapeName} at {result.totalLevel} total
+          level and {result.combatLevel} combat.
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        Feel free to keep using the resources in the Discord and guest in the
+        clan chat, and apply again once you meet the requirements.
+      </p>
+      <div className="flex items-center gap-2 ml-auto">
+        <Button variant="outline" onClick={onRetry}>
+          Wrong username? Try again
+        </Button>
+        <Button
+          className="px-4 bg-stability text-white hover:bg-stability/90"
+          asChild
+        >
+          <Link href="/">Continue</Link>
+        </Button>
+      </div>
+    </div>
   );
 }
 
