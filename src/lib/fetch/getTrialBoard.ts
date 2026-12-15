@@ -1,5 +1,10 @@
 import { apiFetch } from "@/lib/api";
-import type { TrialBoardOverview, TrialDetail, TrialSelf } from "@/lib/types/trials";
+import type {
+  TrialBoardOverview,
+  TrialDetail,
+  TrialSelf,
+  TrialSettingsPage,
+} from "@/lib/types/trials";
 
 export type TrialBoardResult<T> =
   | { ok: true; data: T }
@@ -26,6 +31,22 @@ async function read<T>(path: string): Promise<TrialBoardResult<T>> {
 export async function getTrialSelf(discordId: string): Promise<TrialSelf | null> {
   const result = await read<TrialSelf>(`/trial-board/site/me?user_id=${encodeURIComponent(discordId)}`);
   return result.ok ? result.data : null;
+}
+
+/**
+ * Whether to show this person the Trials tab: the Trial Board and staff. An
+ * admin also gets it while the board has not been set up (the backend answers
+ * 409 then), because the tab is their way to its settings.
+ */
+export async function showTrialsTab(discordId: string, isAdmin: boolean): Promise<boolean> {
+  const result = await read<TrialSelf>(`/trial-board/site/me?user_id=${encodeURIComponent(discordId)}`);
+  if (result.ok) return result.data.is_staff || result.data.is_volunteer;
+  return isAdmin && result.status === 409;
+}
+
+/** Staff's settings for the trial board, with the server's channels and roles to pick from. */
+export function getTrialSettings(discordId: string) {
+  return read<TrialSettingsPage>(`/trial-board/site/settings?user_id=${encodeURIComponent(discordId)}`);
 }
 
 /** The trials page, for trial board members and staff. */

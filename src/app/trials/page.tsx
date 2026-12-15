@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
+import { Settings, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +28,15 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
       <Alert className="w-full sm:w-1/2 mx-auto bg-muted">
         <TriangleAlert className="size-4" />
         <AlertTitle>Trials aren&apos;t available right now</AlertTitle>
-        <AlertDescription>{result.error}</AlertDescription>
+        <AlertDescription className="flex flex-col gap-3">
+          {result.error}
+          {/* 409: not set up yet, which staff fix on the settings page. */}
+          {user.isAdmin && result.status === 409 && (
+            <Button asChild size="sm" className="w-fit">
+              <Link href="/trials/settings">Open settings</Link>
+            </Button>
+          )}
+        </AlertDescription>
       </Alert>
     );
   }
@@ -38,7 +46,16 @@ export default async function TrialsPage(): Promise<React.ReactElement> {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-3xl font-bold">Trials</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Trials</h1>
+        {board.is_staff && (
+          <Button asChild variant="outline" size="sm">
+            <Link href="/trials/settings">
+              <Settings className="size-4" /> Settings
+            </Link>
+          </Button>
+        )}
+      </div>
 
       {board.paused && (
         <Alert className="bg-muted">
