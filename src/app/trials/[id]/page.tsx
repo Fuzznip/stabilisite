@@ -187,14 +187,17 @@ export default async function TrialPage({
       {open && onBoard && vouched && (
         <Panel
           title="You've vouched"
-          description="Staff have your notes. Only you and staff can read them. If you change them, staff are sent the new version."
+          description="Staff and the Trial Board can read your notes; the trialist can't. If you change them, staff are sent the new version."
         >
           {mine && <MyVouch trialId={trial.id} vouch={mine} labels={RECOMMENDATIONS} />}
         </Panel>
       )}
 
-      {viewer.is_staff && (
-        <Panel title="What the board said" description="Visible to staff only.">
+      {(viewer.is_staff || onBoard) && (
+        <Panel
+          title="What the board said"
+          description="Visible to staff and the Trial Board, never the trialist. Seen something different? Leave your own vouch."
+        >
           {vouches.length === 0 ? (
             <p className="text-muted-foreground">No vouches yet.</p>
           ) : (
