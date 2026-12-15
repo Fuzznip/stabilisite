@@ -94,7 +94,7 @@ export function LocalTime({ at, style = "full" }: { at: number; style?: "full" |
   );
 }
 
-/** A board member's private note to staff about how the trial went. With `existing`, edits it. */
+/** A board member's note on how the trial went, for staff and the board. With `existing`, edits it. */
 export function VouchForm({
   trialId,
   existing,
@@ -133,7 +133,9 @@ export function VouchForm({
           maxLength={1800}
           rows={5}
         />
-        <span className="text-sm text-muted-foreground">Only staff and you can read this.</span>
+        <span className="text-sm text-muted-foreground">
+          Staff and the Trial Board can read this; the trialist can&apos;t.
+        </span>
       </div>
       <div className="flex gap-2">
         <Button
