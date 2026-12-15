@@ -126,6 +126,28 @@ export default async function TrialPage({
         </Panel>
       )}
 
+      {viewer.is_staff && trial.undoable && (
+        <Panel
+          title="Gave the wrong verdict?"
+          description={
+            trial.outcome === "accepted"
+              ? `Until ${trialist} is promoted, you can take the approval back. The trial opens again as it was, and if they were already told they were approved, they're told it was a mistake.`
+              : "Takes the withdrawal back. The trial opens again as it was."
+          }
+        >
+          <div>
+            <ActionButton
+              action="undo"
+              data={{ number: trial.id }}
+              done="Verdict undone. The trial is open again."
+              variant="outline"
+            >
+              Undo verdict
+            </ActionButton>
+          </div>
+        </Panel>
+      )}
+
       {open && onBoard && !helping && (
         <Panel
           title="Help with this trial"

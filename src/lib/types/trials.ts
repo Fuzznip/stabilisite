@@ -25,12 +25,14 @@ export type Trial = {
   archive_at?: number | null;
   /** Approved, and waiting for the trial period to end before they become a Quester. */
   promotion_pending?: boolean;
+  /** Staff can still take the verdict back: approved but not yet promoted, or withdrawn. */
+  undoable?: boolean;
 };
 
 export type People = Record<string, { name: string; rank: string }>;
 
 export type TrialIssue = {
-  /** Delivery number; also in the footer of the Discord message, if it arrived. */
+  /** Delivery number. */
   id: number;
   trial: number;
   /** card, welcome, assigned, left, vouch, staff, nudge, verdict, promoted or archive. */
@@ -96,7 +98,15 @@ export type TrialDetail = {
   viewer: { is_staff: boolean; is_volunteer: boolean; is_applicant: boolean };
 };
 
-export type TrialAction = "join" | "leave" | "vouch" | "close" | "pause" | "resume" | "recover";
+export type TrialAction =
+  | "join"
+  | "leave"
+  | "vouch"
+  | "close"
+  | "undo"
+  | "pause"
+  | "resume"
+  | "recover";
 
 /** What staff choose on the settings page. Discord IDs are strings; they do not fit in a number. */
 export type TrialSettings = {
