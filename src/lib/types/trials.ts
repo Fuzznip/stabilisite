@@ -89,3 +89,31 @@ export type TrialDetail = {
 };
 
 export type TrialAction = "join" | "leave" | "vouch" | "close" | "pause" | "resume" | "recover";
+
+/** What staff choose on the settings page. Discord IDs are strings; they do not fit in a number. */
+export type TrialSettings = {
+  /** Private channel for trial cards and Trial Board pings. */
+  queue_channel_id: string;
+  /** Private channel for vouches and trials needing a staff decision. */
+  staff_channel_id: string;
+  staff_role_ids: string[];
+  /** Roles whose holders are on the Trial Board. */
+  volunteer_role_ids: string[];
+  trial_days: number;
+  quiet_days: number;
+  vouch_days: number;
+  closing_days: number;
+  unclaimed_days: number;
+};
+
+export type DiscordChannel = { id: string; name: string; category: string | null };
+export type DiscordRole = { id: string; name: string };
+
+export type TrialSettingsPage = {
+  /** False until settings have been saved once. */
+  configured: boolean;
+  settings: TrialSettings;
+  /** Text channels and roles to choose from; null when the bot could not be asked. */
+  channels: DiscordChannel[] | null;
+  roles: DiscordRole[] | null;
+};
