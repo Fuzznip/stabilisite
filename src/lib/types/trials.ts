@@ -102,6 +102,7 @@ export type TrialAction =
   | "join"
   | "leave"
   | "vouch"
+  | "edit_vouch"
   | "close"
   | "undo"
   | "pause"
