@@ -5,7 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getTrial } from "@/lib/fetch/getTrialBoard";
-import { ActionButton, CloseForm, LocalTime, VouchForm } from "../_components/TrialControls";
+import {
+  ActionButton,
+  CloseForm,
+  LocalTime,
+  MyVouch,
+  VouchForm,
+} from "../_components/TrialControls";
 import { daysLeft, names, outcomeLabel, personName, quietDays } from "../_components/status";
 
 const RECOMMENDATIONS = {
@@ -181,18 +187,9 @@ export default async function TrialPage({
       {open && onBoard && vouched && (
         <Panel
           title="You've vouched"
-          description="Staff have your notes. Only you and staff can read them."
+          description="Staff have your notes. Only you and staff can read them. If you change them, staff are sent the new version."
         >
-          {mine && (
-            <>
-              <div>
-                <Badge variant={mine.recommendation === "recommend" ? "default" : "secondary"}>
-                  {RECOMMENDATIONS[mine.recommendation]}
-                </Badge>
-              </div>
-              <p className="whitespace-pre-wrap">{mine.notes}</p>
-            </>
-          )}
+          {mine && <MyVouch trialId={trial.id} vouch={mine} labels={RECOMMENDATIONS} />}
         </Panel>
       )}
 

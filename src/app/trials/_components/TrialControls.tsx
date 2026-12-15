@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +21,12 @@ import { trialAction } from "../_actions/trials";
 function useTrialAction() {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const run = (action: TrialAction, data: Record<string, unknown>, done: string) =>
+  const run = (
+    action: TrialAction,
+    data: Record<string, unknown>,
+    done: string,
+    after?: () => void,
+  ) =>
     start(async () => {
       const result = await trialAction(action, data);
       if (!result.success) {
@@ -28,6 +34,7 @@ function useTrialAction() {
         return;
       }
       toast.success(done);
+      after?.();
       router.refresh();
     });
   return { pending, run };
@@ -87,11 +94,21 @@ export function LocalTime({ at, style = "full" }: { at: number; style?: "full" |
   );
 }
 
-/** A board member's private note to staff about how the trial went. */
-export function VouchForm({ trialId }: { trialId: number }) {
+/** A board member's private note to staff about how the trial went. With `existing`, edits it. */
+export function VouchForm({
+  trialId,
+  existing,
+  onDone,
+}: {
+  trialId: number;
+  existing?: { recommendation: string; notes: string };
+  onDone?: () => void;
+}) {
   const { pending, run } = useTrialAction();
-  const [recommendation, setRecommendation] = useState("recommend");
-  const [notes, setNotes] = useState("");
+  const [recommendation, setRecommendation] = useState(existing?.recommendation ?? "recommend");
+  const [notes, setNotes] = useState(existing?.notes ?? "");
+  const changed =
+    !existing || recommendation !== existing.recommendation || notes.trim() !== existing.notes;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -118,14 +135,57 @@ export function VouchForm({ trialId }: { trialId: number }) {
         />
         <span className="text-sm text-muted-foreground">Only staff and you can read this.</span>
       </div>
-      <Button
-        className="w-fit"
-        disabled={pending || notes.trim().length < 5}
-        onClick={() => run("vouch", { number: trialId, recommendation, notes }, "Sent to staff.")}
-      >
-        Send to staff
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          className="w-fit"
+          disabled={pending || notes.trim().length < 5 || !changed}
+          onClick={() =>
+            run(
+              existing ? "edit_vouch" : "vouch",
+              { number: trialId, recommendation, notes },
+              existing ? "Vouch updated. Staff have the new version." : "Sent to staff.",
+              onDone,
+            )
+          }
+        >
+          {existing ? "Save changes" : "Send to staff"}
+        </Button>
+        {existing && onDone && (
+          <Button variant="ghost" disabled={pending} onClick={onDone}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** The board member's own vouch, with a way to change it while the trial is open. */
+export function MyVouch({
+  trialId,
+  vouch,
+  labels,
+}: {
+  trialId: number;
+  vouch: { recommendation: string; notes: string };
+  labels: Record<string, string>;
+}) {
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return <VouchForm trialId={trialId} existing={vouch} onDone={() => setEditing(false)} />;
+  }
+  return (
+    <>
+      <div>
+        <Badge variant={vouch.recommendation === "recommend" ? "default" : "secondary"}>
+          {labels[vouch.recommendation]}
+        </Badge>
+      </div>
+      <p className="whitespace-pre-wrap">{vouch.notes}</p>
+      <Button variant="outline" className="w-fit" onClick={() => setEditing(true)}>
+        Edit vouch
+      </Button>
+    </>
   );
 }
 
