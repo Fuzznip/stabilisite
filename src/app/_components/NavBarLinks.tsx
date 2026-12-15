@@ -11,6 +11,7 @@ import {
   Map,
   CalendarDays,
   Swords,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +23,7 @@ const iconMap: Record<string, React.ElementType> = {
   Applications: FileText,
   Events: CalendarDays,
   Trials: Swords,
+  Clan: Users,
 };
 
 /** Event pages live under their own type-specific route, so the Events tab has
@@ -48,6 +50,7 @@ export default function NavBarLinks({
   // tab just keeps a non-admin from clicking through to a "Page not found".
   if (user?.isAdmin) {
     tabs.push({ href: "/applications", title: "Applications" });
+    tabs.push({ href: "/clan", title: "Clan" });
   }
   // The page enforces this itself; trialists follow their trial on their profile.
   if (showTrials) {
