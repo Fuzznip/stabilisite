@@ -17,6 +17,14 @@ export type Trial = {
   volunteers: string[];
   /** Discord IDs of board members who have vouched; notes are for staff and their author. */
   vouches: string[];
+  /** Why staff failed the trial, as the trialist was told. */
+  reason?: string | null;
+  /** When staff gave the verdict. */
+  closed_at?: number | null;
+  /** When the Discord channel will be saved and deleted; null until that is known and once it is under way. */
+  archive_at?: number | null;
+  /** Approved, and waiting for the trial period to end before they become a Quester. */
+  promotion_pending?: boolean;
 };
 
 export type People = Record<string, { name: string; rank: string }>;
@@ -25,7 +33,7 @@ export type TrialIssue = {
   /** Delivery number; also in the footer of the Discord message, if it arrived. */
   id: number;
   trial: number;
-  /** card, welcome, assigned, left, vouch, staff or nudge. */
+  /** card, welcome, assigned, left, vouch, staff, nudge, verdict, promoted or archive. */
   kind: string;
   /** failed: it did not send. uncertain: the bot cannot tell whether it sent. */
   status: "failed" | "uncertain";

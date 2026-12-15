@@ -95,7 +95,7 @@ function Queue({ board }: { board: TrialBoardOverview }) {
         <CardDescription>
           {board.is_volunteer
             ? "Pick one up and the trialist is told in their Discord channel, which you are then added to. Arrange a time there, play, and leave a vouch."
-            : "The Trial Board picks these up. You record the outcome once vouches are in."}
+            : "The Trial Board picks these up. You give the verdict once vouches are in."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -166,6 +166,9 @@ const MESSAGE_KINDS: Record<string, string> = {
   vouch: "Vouch for the staff channel",
   staff: "Notice for the staff channel",
   nudge: "Reminder",
+  verdict: "Verdict for the trialist",
+  promoted: "Promotion announcement",
+  archive: "Saving the transcript and deleting the trial channel",
 };
 
 /** Staff only: Discord messages that did not send, which hold up that trial's later messages. */

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getTrial } from "@/lib/fetch/getTrialBoard";
 import { ActionButton, CloseForm, LocalTime, VouchForm } from "../_components/TrialControls";
-import { daysLeft, names, personName, quietDays } from "../_components/status";
+import { daysLeft, names, outcomeLabel, personName, quietDays } from "../_components/status";
 
 const RECOMMENDATIONS = {
   recommend: "Vouch",
@@ -54,7 +54,7 @@ export default async function TrialPage({
             {open ? (
               <Badge variant="outline">{daysLeft(trial.deadline, now)}</Badge>
             ) : (
-              <Badge variant="outline">Closed{trial.outcome ? ` · ${trial.outcome}` : ""}</Badge>
+              <Badge variant="outline">{outcomeLabel(trial)}</Badge>
             )}
           </CardTitle>
         </CardHeader>
@@ -71,7 +71,7 @@ export default async function TrialPage({
           <Fact label="Vouches">
             {trial.vouches.length > 0 ? names(people, trial.vouches) : "None yet"}
           </Fact>
-          {!viewer.is_applicant && (
+          {!viewer.is_applicant && open && (
             <Fact label="Discord channel">
               {!trial.has_channel
                 ? "None; the trialist is messaged directly"
@@ -82,6 +82,49 @@ export default async function TrialPage({
           )}
         </CardContent>
       </Card>
+
+      {!open && trial.outcome && trial.outcome !== "withdrawn" && (
+        <Panel
+          title={trial.outcome === "accepted" ? "Trial approved" : "Trial failed"}
+          description={
+            trial.outcome === "accepted"
+              ? trial.promotion_pending
+                ? `${trialist} becomes a Quester when the trial period ends. Staff are pinged in Discord then to set the in-game rank.`
+                : `The trial period has ended and ${trialist} was promoted to Quester, unless they had already left the clan or changed rank. Staff were told in Discord either way.`
+              : `${trialist} was told why and removed from the clan on the site and in Discord.`
+          }
+        >
+          {trial.closed_at && (
+            <Fact label="Verdict given">
+              <LocalTime at={trial.closed_at} />
+            </Fact>
+          )}
+          {trial.promotion_pending && (
+            <Fact label="Becomes a Quester">
+              <LocalTime at={trial.deadline} />
+            </Fact>
+          )}
+          {trial.reason && (
+            <Fact label="Reason given to the trialist">
+              <span className="whitespace-pre-wrap">{trial.reason}</span>
+            </Fact>
+          )}
+          {trial.has_channel && (
+            <Fact label="Discord channel">
+              {trial.archive_at ? (
+                <>
+                  Open for closing words until <LocalTime at={trial.archive_at} />, then saved to
+                  transcripts and deleted
+                </>
+              ) : trial.promotion_pending ? (
+                "Stays open until 24 hours after the promotion"
+              ) : (
+                "Saved to transcripts and deleted"
+              )}
+            </Fact>
+          )}
+        </Panel>
+      )}
 
       {open && onBoard && !helping && (
         <Panel
@@ -156,10 +199,10 @@ export default async function TrialPage({
 
       {viewer.is_staff && open && (
         <Panel
-          title="Record the outcome"
-          description="Closes the trial. Ranks and Discord roles are not changed for you."
+          title="Give the verdict"
+          description="Ends the trial now. The trialist is told in Discord, and their rank and channel follow from the verdict."
         >
-          <CloseForm trialId={trial.id} />
+          <CloseForm trialId={trial.id} trialist={trialist} />
         </Panel>
       )}
 

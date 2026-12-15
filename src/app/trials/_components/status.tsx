@@ -22,10 +22,17 @@ export function quietDays(trial: Trial, now: number): number {
   return Math.floor((now - (trial.last_activity ?? trial.created)) / 86400);
 }
 
+const OUTCOMES = { accepted: "Approved", declined: "Failed", withdrawn: "Withdrawn" };
+
+/** A finished trial's verdict in a word. */
+export function outcomeLabel(trial: Trial): string {
+  return trial.outcome ? OUTCOMES[trial.outcome] : "Closed";
+}
+
 /** The one thing a board member or staff should know about a trial at a glance. */
 export function StatusBadge({ trial, now, quietAfter }: { trial: Trial; now: number; quietAfter: number }) {
   if (trial.status !== "open") {
-    return <Badge variant="outline">Closed{trial.outcome ? ` · ${trial.outcome}` : ""}</Badge>;
+    return <Badge variant="outline">{outcomeLabel(trial)}</Badge>;
   }
   if (trial.vouches.length > 0) {
     return (
