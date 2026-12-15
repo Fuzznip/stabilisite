@@ -129,29 +129,85 @@ export function VouchForm({ trialId }: { trialId: number }) {
   );
 }
 
-export function CloseForm({ trialId }: { trialId: number }) {
+type Outcome = "accepted" | "declined" | "withdrawn";
+
+/** What giving each verdict sets in motion, so staff know before they press the button. */
+const VERDICTS: Record<Outcome, { label: string; effect: string; done: string }> = {
+  accepted: {
+    label: "Approved",
+    effect:
+      "They're welcomed in their Discord channel and told they become a Quester when the trial period ends. At that point they're promoted on the site and in Discord, and staff are pinged to set the in-game rank. The channel stays open for 24 hours after that, then it's saved to transcripts and deleted.",
+    done: "Trial approved.",
+  },
+  declined: {
+    label: "Failed",
+    effect:
+      "They're told why in their Discord channel and removed from the clan on the site and in Discord straight away; remove them in game yourself. The channel stays open for 24 hours for closing words, then it's saved to transcripts and deleted.",
+    done: "Trial failed. They've been told why.",
+  },
+  withdrawn: {
+    label: "Withdrawn",
+    effect: "Only records the outcome. Nobody is messaged and no ranks, roles or channels change.",
+    done: "Outcome recorded.",
+  },
+};
+
+const REASON_MIN = 5;
+const REASON_MAX = 1000;
+
+/** Staff's verdict. It ends the trial at once and carries itself out from there. */
+export function CloseForm({ trialId, trialist }: { trialId: number; trialist: string }) {
   const { pending, run } = useTrialAction();
-  const [outcome, setOutcome] = useState("accepted");
+  const [outcome, setOutcome] = useState<Outcome>("accepted");
+  const [reason, setReason] = useState("");
+  const failing = outcome === "declined";
+  const verdict = VERDICTS[outcome];
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label>Outcome</Label>
-        <Select value={outcome} onValueChange={setOutcome}>
+        <Label>Verdict</Label>
+        <Select value={outcome} onValueChange={(value) => setOutcome(value as Outcome)}>
           <SelectTrigger className="w-48">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="accepted">Accepted</SelectItem>
-            <SelectItem value="declined">Declined</SelectItem>
-            <SelectItem value="withdrawn">Withdrawn</SelectItem>
+            {(Object.keys(VERDICTS) as Outcome[]).map((value) => (
+              <SelectItem key={value} value={value}>
+                {VERDICTS[value].label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
+        <span className="text-sm text-muted-foreground">{verdict.effect}</span>
       </div>
+      {failing && (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="verdict-reason">Reason</Label>
+          <Textarea
+            id="verdict-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={REASON_MAX}
+            rows={4}
+          />
+          <span className="text-sm text-muted-foreground">
+            {trialist} is shown this, word for word.
+          </span>
+        </div>
+      )}
       <Button
-        disabled={pending}
-        onClick={() => run("close", { number: trialId, outcome }, "Outcome recorded.")}
+        className="w-fit"
+        variant={failing ? "destructive" : "default"}
+        disabled={pending || (failing && reason.trim().length < REASON_MIN)}
+        onClick={() =>
+          run(
+            "close",
+            { number: trialId, outcome, ...(failing ? { reason: reason.trim() } : {}) },
+            verdict.done,
+          )
+        }
       >
-        Close trial
+        {failing ? "Fail trial" : outcome === "accepted" ? "Approve trial" : "Close trial"}
       </Button>
     </div>
   );
