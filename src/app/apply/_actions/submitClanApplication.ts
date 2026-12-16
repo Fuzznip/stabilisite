@@ -15,7 +15,13 @@ const BACKEND_ERROR_MESSAGES: [RegExp, string][] = [
     /rejected less than 30 days ago/i,
     "Your last application was rejected less than 30 days ago. Please wait before reapplying.",
   ],
+  [
+    /could not check discord server membership/i,
+    "We couldn't check whether you're in our Discord server. Please try again in a minute.",
+  ],
 ];
+
+const NOT_IN_DISCORD = /not in the discord server/i;
 
 function friendlyError(message: string): string | null {
   const match = BACKEND_ERROR_MESSAGES.find(([pattern]) => pattern.test(message));
@@ -33,6 +39,7 @@ export type BelowRequirements = {
 
 export type ClanApplicationResult =
   | { success: true; belowRequirements?: BelowRequirements }
+  | { success: false; notInDiscord: true }
   | Extract<ActionResult, { success: false }>;
 
 export async function submitClanApplication(
@@ -61,6 +68,9 @@ export async function submitClanApplication(
     if (isRedirectError(err)) throw err;
     console.error("[submitClanApplication] Failed:", err);
     const message = err instanceof Error ? err.message : "";
+    if (NOT_IN_DISCORD.test(message)) {
+      return { success: false, notInDiscord: true };
+    }
     return {
       success: false,
       error:
