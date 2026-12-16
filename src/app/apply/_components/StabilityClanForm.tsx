@@ -15,6 +15,9 @@ import {
 } from "../_actions/submitClanApplication";
 import { toast } from "sonner";
 
+// Same env var as the home page CTA; without it the message still shows, minus the button.
+const DISCORD_INVITE = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+
 const formSchema = z.object({
   runescapeName: z
     .string()
@@ -64,12 +67,17 @@ function ClanForm({
     resolver: zodResolver(formSchema),
   });
 
+  const [notInDiscord, setNotInDiscord] = useState(false);
+
   const onSubmit = async (data: FormData) => {
+    setNotInDiscord(false);
     const result = await submitClanApplication(data);
     if (result.success && result.belowRequirements) {
       setBelowRequirements(result.belowRequirements);
     } else if (result.success) {
       setApplied(true);
+    } else if ("notInDiscord" in result) {
+      setNotInDiscord(true);
     } else {
       toast.error(
         result.error ??
@@ -140,6 +148,8 @@ function ClanForm({
         )}
       </div>
 
+      {notInDiscord && <JoinDiscordMessage />}
+
       <Button
         type="submit"
         className="w-24 ml-auto bg-stability text-white hover:bg-stability/90"
@@ -147,6 +157,32 @@ function ClanForm({
         Submit
       </Button>
     </form>
+  );
+}
+
+function JoinDiscordMessage(): React.ReactElement {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-md border border-red-500/50 bg-red-500/10 p-4"
+    >
+      <p className="font-bold">You gotta join the Discord first!</p>
+      <p className="text-sm text-muted-foreground">
+        Applications are reviewed in our Discord server, so you need to be in it
+        before you can apply. Join with the same Discord account you signed in
+        with, then hit Submit again.
+      </p>
+      {DISCORD_INVITE && (
+        <Button
+          className="w-fit bg-stability text-white hover:bg-stability/90"
+          asChild
+        >
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">
+            Join the Discord
+          </a>
+        </Button>
+      )}
+    </div>
   );
 }
 
