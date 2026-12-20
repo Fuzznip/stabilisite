@@ -30,7 +30,7 @@ export default function Loading(): React.ReactElement {
     <div className="flex flex-col gap-8 min-w-0">
       <h1 className="text-3xl font-bold">Applications</h1>
       <Tabs defaultValue="clan">
-        <TabsList className="py-1 h-auto mb-4 flex items-center gap-4 w-fit">
+        <TabsList className="py-1 mb-4 gap-2 sm:gap-4">
           <TabsTrigger value="clan" className="flex items-center text-lg">
             <span>Clan</span>
             <Skeleton className="ml-2 h-5 w-6 rounded-full" />

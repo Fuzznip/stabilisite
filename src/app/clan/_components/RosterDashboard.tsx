@@ -300,7 +300,7 @@ export function RosterDashboard({
       </p>
 
       <Tabs defaultValue="alts">
-        <TabsList className="py-1 h-auto mb-4 flex flex-wrap items-center gap-2 w-fit">
+        <TabsList className="py-1 mb-4 gap-2">
           <TabsTrigger value="alts">
             Alts without an owner <Count value={unlinkedAlts.length} />
           </TabsTrigger>

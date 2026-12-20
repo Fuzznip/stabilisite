@@ -51,7 +51,7 @@ export function RaidPanel({
   return (
     <Card className="gap-0 py-0">
       <Tabs value={raid.key} onValueChange={(v) => onRaidChange(v as RaidKey)}>
-        <TabsList className="h-auto w-full flex-wrap justify-start rounded-b-none border-b bg-transparent p-1">
+        <TabsList className="w-full rounded-b-none border-b bg-transparent p-1">
           {raids.map((r) => (
             <TabsTrigger key={r.key} value={r.key} className="flex-none px-4 py-2">
               {RAID_NAME[r.key]}

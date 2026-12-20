@@ -112,20 +112,18 @@ export default async function ApplicationPage({
     <div className="flex flex-col gap-8 min-w-0">
       <h1 className="text-3xl font-bold">Applications</h1>
       <Tabs defaultValue={initialTab} className="min-w-0">
-        <div className="overflow-x-auto -mx-1 px-1 pb-1 mb-4">
-          <TabsList className="py-1 h-auto flex items-center gap-2 sm:gap-4 w-fit">
-            {tabs.map((t) => (
-              <TabsTrigger
-                key={t.value}
-                value={t.value}
-                className="flex items-center text-base sm:text-lg"
-              >
-                <span>{t.label}</span>
-                <Badge className="ml-2 bg-foreground text-background">{t.open}</Badge>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+        <TabsList className="py-1 mb-4 gap-2 sm:gap-4">
+          {tabs.map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="flex items-center text-base sm:text-lg"
+            >
+              <span>{t.label}</span>
+              <Badge className="ml-2 bg-foreground text-background">{t.open}</Badge>
+            </TabsTrigger>
+          ))}
+        </TabsList>
         {tabs.map((t) => (
           <TabsContent key={t.value} value={t.value}>
             {t.content ?? <EmptyApplications />}
