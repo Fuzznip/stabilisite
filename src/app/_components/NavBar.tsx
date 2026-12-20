@@ -27,32 +27,36 @@ export default async function NavBar(): Promise<React.ReactElement> {
     ? await showTrialsTab(user.discordId, Boolean(user.isAdmin))
     : false;
   return (
-    <div className="flex w-full h-16 px-2 sm:px-4 justify-between items-center mt-2">
-      <div className="flex items-center h-full w-full">
+    <header className="flex w-full h-16 px-2 sm:px-4 gap-2 justify-between items-center mt-2">
+      <div className="flex items-center h-full min-w-0 flex-1">
         <Link
-          className="flex w-36 relative h-full bg-background rounded-lg hover:cursor-pointer"
+          className="flex w-28 sm:w-36 shrink-0 relative h-full bg-background rounded-lg"
           href="/"
         >
           <Image
-            src={"/banner.png"}
-            alt="Stability Banner"
+            src="/banner.png"
+            alt="Stability home"
             fill
-            sizes="144px"
+            priority
+            sizes="(min-width: 640px) 144px, 112px"
             className="object-contain"
           />
         </Link>
         <NavBarLinks user={user} showTrials={showTrials} />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {user && !user.isMember && (
-          <Button className="px-4 bg-stability text-white mr-4" asChild>
+          <Button className="px-4 bg-stability text-white sm:mr-4" asChild>
             <Link href="/apply">Apply</Link>
           </Button>
         )}
         {user && user.isMember && (
           <Suspense
             fallback={
-              <Button className="flex items-center gap-1 bg-stability hover:bg-stability/90 text-white mr-4 opacity-50">
+              <Button
+                disabled
+                className="flex items-center gap-1 bg-stability hover:bg-stability/90 text-white sm:mr-4 opacity-50"
+              >
                 Submit
                 <ChevronDown className="w-4 h-4 hidden sm:flex" />
               </Button>
@@ -65,16 +69,19 @@ export default async function NavBar(): Promise<React.ReactElement> {
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant={user ? "ghost" : "default"}
-                className="size-10 aspect-square rounded-full relative overflow-hidden active:outline-2 active:outline-blue-500"
+                variant="ghost"
+                aria-label="Account menu"
+                className="size-10 aspect-square rounded-full relative overflow-hidden bg-accent"
               >
-                <Image
-                  src={user?.image || ""}
-                  alt="Profile pic"
-                  className="absolute object-cover"
-                  sizes="40px"
-                  fill
-                />
+                {user.image && (
+                  <Image
+                    src={user.image}
+                    alt=""
+                    className="object-cover"
+                    sizes="40px"
+                    fill
+                  />
+                )}
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -91,7 +98,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
           </Button>
         )}
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -107,7 +114,8 @@ async function SubmitPopover(): Promise<React.ReactElement> {
     getRaidTierApplications(user ?? undefined),
   ]);
   const userRankIndex = ranks.findIndex((rank) => rank.rankName === user?.rank);
-  const filteredRanks = ranks.splice(userRankIndex + 1);
+  // slice, not splice: getRanks() may be memoised, so never mutate it.
+  const filteredRanks = ranks.slice(userRankIndex + 1);
 
   // Hide raid tiers the user has already achieved, mirroring the rank filter
   // above so the submit dialog only offers tiers they can still progress to.
