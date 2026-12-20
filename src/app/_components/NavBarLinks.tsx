@@ -56,6 +56,12 @@ export default function NavBarLinks({
     tabs.push({ href: "/trials", title: "Trials" });
   }
 
+  // Bottom-bar labels are never truncated: below the width where every full
+  // label fits, the bar shows icons only and keeps each label for screen
+  // readers. Seven admin tabs need more room than four or five.
+  const mobileLabel =
+    tabs.length > 5 ? "sr-only sm:not-sr-only" : "sr-only min-[440px]:not-sr-only";
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/events") {
@@ -109,7 +115,7 @@ export default function NavBarLinks({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex-1 min-w-0 max-w-[100px] flex flex-col items-center justify-center gap-1",
+                  "flex-1 min-w-0 min-h-11 max-w-[100px] flex flex-col items-center justify-center gap-1",
                   "px-1 py-2 rounded-md relative",
                   "transition-all duration-200 ease-out",
                   "active:scale-95",
@@ -119,7 +125,12 @@ export default function NavBarLinks({
                 )}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
-                <span className="max-w-full truncate text-[10px] font-semibold tracking-wide uppercase">
+                <span
+                  className={cn(
+                    "whitespace-nowrap text-[10px] font-semibold uppercase",
+                    mobileLabel,
+                  )}
+                >
                   {tab.title}
                 </span>
                 {active && (
