@@ -97,11 +97,11 @@ export default function ProofField({
               </p>
             )}
             {previews.length > 0 ? (
-              <Carousel className="relative w-72 h-48 mx-auto px-1 mb-4">
+              <Carousel className="relative w-full max-w-72 h-48 mx-auto px-1 mb-4">
                 <CarouselContent>
                   {previews.map((preview, index) => (
                     <CarouselItem key={preview}>
-                      <div className="relative w-64 h-48 mx-auto">
+                      <div className="relative w-full max-w-64 h-48 mx-auto">
                         <Image
                           src={preview}
                           alt={`Proof ${index + 1}`}

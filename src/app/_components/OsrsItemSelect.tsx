@@ -61,11 +61,11 @@ export function OsrsItemSelect({ value, onItemSelect }: Props) {
             }
           }}
           placeholder="Torva Platebody"
-          className="w-64 dark:bg-input/30"
+          className="w-full max-w-64 dark:bg-input/30"
         />
       </PopoverTrigger>
       <PopoverContent
-        className="w-64 p-2 overflow-y-auto h-64 overflow-x-hidden"
+        className="w-(--radix-popover-trigger-width) min-w-48 p-2 overflow-y-auto h-64 overflow-x-hidden"
         forceMount
         ref={popoverRef}
         onBlur={handleBlur}
