@@ -14,9 +14,10 @@ import inviteApplication from "./_actions/inviteApplication";
 import rejectApplication from "./_actions/rejectApplication";
 import ClanActionButton from "./_components/ClanActionButton";
 import RejectModal from "./_components/RejectModal";
-import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleX, Info } from "lucide-react";
 import { getCAForShorthand, getScaleDisplay } from "@/lib/utils";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
+import { NotAuthorized } from "@/components/NotAuthorized";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import rejectDiaryApplication from "./_actions/rejectDiaryApplication";
 import acceptDiaryApplication from "./_actions/acceptDiaryApplication";
@@ -61,13 +62,7 @@ export default async function ApplicationPage({
 
   const user = await getAuthUser();
   if (!user?.isAdmin) {
-    return (
-      <Alert className="w-full max-w-xl mx-auto bg-muted">
-        <TriangleAlert className="size-4" />
-        <AlertTitle>Page not found</AlertTitle>
-        <AlertDescription>What are you trying to do?</AlertDescription>
-      </Alert>
-    );
+    return <NotAuthorized />;
   }
 
   const [applications, diaryApplications, raidTierApplications, rankApplications] =
