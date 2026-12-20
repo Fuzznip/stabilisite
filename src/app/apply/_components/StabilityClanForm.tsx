@@ -9,8 +9,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import Link from "next/link";
-import { submitClanApplication } from "../_actions/submitClanApplication";
+import {
+  BelowRequirements,
+  submitClanApplication,
+} from "../_actions/submitClanApplication";
 import { toast } from "sonner";
+
+// Same env var as the home page CTA; without it the message still shows, minus the button.
+const DISCORD_INVITE = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
 
 const formSchema = z.object({
   runescapeName: z
@@ -25,13 +31,33 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 export default function StabilityClanForm() {
   const [applied, setApplied] = useState(false);
-  return applied ? <AppliedMessage /> : <ClanForm setApplied={setApplied} />;
+  const [belowRequirements, setBelowRequirements] =
+    useState<BelowRequirements | null>(null);
+
+  if (belowRequirements) {
+    return (
+      <BelowRequirementsMessage
+        result={belowRequirements}
+        onRetry={() => setBelowRequirements(null)}
+      />
+    );
+  }
+  return applied ? (
+    <AppliedMessage />
+  ) : (
+    <ClanForm
+      setApplied={setApplied}
+      setBelowRequirements={setBelowRequirements}
+    />
+  );
 }
 
 function ClanForm({
   setApplied,
+  setBelowRequirements,
 }: {
   setApplied: (applied: boolean) => void;
+  setBelowRequirements: (result: BelowRequirements) => void;
 }): React.ReactElement {
   const {
     register,
@@ -41,10 +67,17 @@ function ClanForm({
     resolver: zodResolver(formSchema),
   });
 
+  const [notInDiscord, setNotInDiscord] = useState(false);
+
   const onSubmit = async (data: FormData) => {
+    setNotInDiscord(false);
     const result = await submitClanApplication(data);
-    if (result.success) {
+    if (result.success && result.belowRequirements) {
+      setBelowRequirements(result.belowRequirements);
+    } else if (result.success) {
       setApplied(true);
+    } else if ("notInDiscord" in result) {
+      setNotInDiscord(true);
     } else {
       toast.error(
         result.error ??
@@ -115,6 +148,8 @@ function ClanForm({
         )}
       </div>
 
+      {notInDiscord && <JoinDiscordMessage />}
+
       <Button
         type="submit"
         className="w-24 ml-auto bg-stability text-white hover:bg-stability/90"
@@ -122,6 +157,78 @@ function ClanForm({
         Submit
       </Button>
     </form>
+  );
+}
+
+function JoinDiscordMessage(): React.ReactElement {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-md border border-red-500/50 bg-red-500/10 p-4"
+    >
+      <p className="font-bold">You gotta join the Discord first!</p>
+      <p className="text-sm text-muted-foreground">
+        Applications are reviewed in our Discord server, so you need to be in it
+        before you can apply. Join with the same Discord account you signed in
+        with, then hit Submit again.
+      </p>
+      {DISCORD_INVITE && (
+        <Button
+          className="w-fit bg-stability text-white hover:bg-stability/90"
+          asChild
+        >
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">
+            Join the Discord
+          </a>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function BelowRequirementsMessage({
+  result,
+  onRetry,
+}: {
+  result: BelowRequirements;
+  onRetry: () => void;
+}): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-4 mt-8">
+      <p className="text-lg">
+        Unfortunately you don&apos;t meet the minimum requirements to join the
+        clan. Our current minimum requirements are{" "}
+        <span className="font-bold">
+          {result.minimumTotalLevel} total level
+        </span>{" "}
+        and{" "}
+        <span className="font-bold">
+          {result.minimumCombatLevel} combat
+        </span>
+        .
+      </p>
+      {result.totalLevel !== null && result.combatLevel !== null && (
+        <p className="text-muted-foreground">
+          The hiscores show {result.runescapeName} at {result.totalLevel} total
+          level and {result.combatLevel} combat.
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        Feel free to keep using the resources in the Discord and guest in the
+        clan chat, and apply again once you meet the requirements.
+      </p>
+      <div className="flex items-center gap-2 ml-auto">
+        <Button variant="outline" onClick={onRetry}>
+          Wrong username? Try again
+        </Button>
+        <Button
+          className="px-4 bg-stability text-white hover:bg-stability/90"
+          asChild
+        >
+          <Link href="/">Continue</Link>
+        </Button>
+      </div>
+    </div>
   );
 }
 

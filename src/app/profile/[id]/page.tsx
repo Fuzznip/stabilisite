@@ -28,6 +28,9 @@ import { getDiaryEntries } from "@/lib/fetch/getDiaryEntries";
 import { getRaidTierApplications } from "@/lib/db/raidTier";
 import { getRaids } from "@/lib/fetch/getRaids";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { OwnTrial } from "./_components/OwnTrial";
+import RemoveFromClanButton from "./_components/RemoveFromClanButton";
+import { getAuthUser } from "@/lib/fetch/getAuthUser";
 
 export default async function ProfilePage({
   params,
@@ -37,10 +40,12 @@ export default async function ProfilePage({
   const { id } = await params;
   const user = await getUser(id);
   const users = await getUsers();
+  const viewer = await getAuthUser();
   return user?.runescapeName ? (
     <>
       <ProfileSearch users={users || []} />
-      <ProfileHeader user={user} />
+      <ProfileHeader user={user} canRemove={Boolean(viewer?.isAdmin)} />
+      <OwnTrial profileDiscordId={user.discordId} />
       <ProfileStats user={user} />
     </>
   ) : (
@@ -50,8 +55,11 @@ export default async function ProfilePage({
 
 async function ProfileHeader({
   user,
+  canRemove,
 }: {
   user?: User;
+  /** The viewer is staff, so may take this member out of the clan. */
+  canRemove: boolean;
 }): Promise<React.ReactElement> {
   return (
     <div className="flex gap-8 items-center">
@@ -100,6 +108,14 @@ async function ProfileHeader({
           )}
         </div>
       </div>
+      {canRemove && user?.isMember && user.discordId && user.runescapeName && (
+        <div className="ml-auto">
+          <RemoveFromClanButton
+            discordId={user.discordId}
+            runescapeName={user.runescapeName}
+          />
+        </div>
+      )}
     </div>
   );
 }

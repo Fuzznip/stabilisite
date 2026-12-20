@@ -1,12 +1,12 @@
 import { apiFetch } from "@/lib/api";
-import { Application, User, UserResponse } from "../types";
+import { Application, ApplicationCreatedResponse, User } from "../types";
 
 export async function createApplication(
   user: User,
   application: Application
-): Promise<UserResponse> {
+): Promise<ApplicationCreatedResponse> {
   const clanApplication = {
-    user_id: user.id,
+    user_id: user.discordId,
     runescape_name: application.runescapeName,
     referral: application.referral,
     reason: application.reason,
