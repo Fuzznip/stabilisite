@@ -15,7 +15,9 @@ import { Search } from "lucide-react";
 export function ProfileSearch({ users }: { users: User[] }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<
+    { user: User; matchedAlt?: string }[]
+  >([]);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLInputElement>(null);
 
@@ -28,10 +30,17 @@ export function ProfileSearch({ users }: { users: User[] }) {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    const query = newValue.toLowerCase();
     setFilteredUsers(
-      users.filter((user) =>
-        user.runescapeName?.toLocaleLowerCase().includes(newValue.toLowerCase())
-      )
+      users.flatMap((user) => {
+        if (user.runescapeName?.toLowerCase().includes(query)) {
+          return [{ user }];
+        }
+        const matchedAlt = user.altNames?.find((alt) =>
+          alt.toLowerCase().includes(query)
+        );
+        return matchedAlt ? [{ user, matchedAlt }] : [];
+      })
     );
     setValue(newValue);
     setOpen(true);
@@ -80,7 +89,7 @@ export function ProfileSearch({ users }: { users: User[] }) {
         >
           {filteredUsers.length > 0 ? (
             <ul className="flex flex-col items-start h-fit gap-1">
-              {filteredUsers.map((user: User) => (
+              {filteredUsers.map(({ user, matchedAlt }) => (
                 <li key={user.id} className="w-full">
                   <Link
                     href={`/profile/${user.runescapeName}`}
@@ -100,7 +109,14 @@ export function ProfileSearch({ users }: { users: User[] }) {
                         )}
                       </div>
                     </div>
-                    <span className="text-xl">{user.runescapeName}</span>
+                    <div className="flex flex-col">
+                      <span className="text-xl">{user.runescapeName}</span>
+                      {matchedAlt && (
+                        <span className="text-sm text-muted-foreground">
+                          Alt: {matchedAlt}
+                        </span>
+                      )}
+                    </div>
                   </Link>
                 </li>
               ))}
