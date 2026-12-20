@@ -39,7 +39,8 @@ export default function NavBarLinks({
   const pathname = usePathname();
   const tabs = [
     { href: "/", title: "Home" },
-    { href: `/profile/${user?.discordId}`, title: "Profile" },
+    // Signed-out visitors have no profile; send them to sign in instead of /profile/undefined.
+    { href: user?.discordId ? `/profile/${user.discordId}` : "/login", title: "Profile" },
     { href: "/leaderboards", title: "Leaderboards" },
     { href: "/events", title: "Events" },
   ];
