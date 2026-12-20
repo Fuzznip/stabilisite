@@ -71,7 +71,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
               <Button
                 variant="ghost"
                 aria-label="Account menu"
-                className="size-10 aspect-square rounded-full relative overflow-hidden bg-accent"
+                className="size-10 pointer-coarse:size-11 aspect-square rounded-full relative overflow-hidden bg-accent"
               >
                 {user.image && (
                   <Image
