@@ -171,84 +171,82 @@ function RaidTeamTable({
     });
 
   return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Team</TableHead>
-            <TableHead className="text-right" title={kcHint}>KC points</TableHead>
-            <TableHead className="text-right">Party bonus</TableHead>
-            <TableHead className="text-right">Purples</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {teams.map((team) => {
-            const stats = team.raids[raidKey];
-            const expanded = open.has(team.team_id);
-            const dimmed = highlightTeamId && highlightTeamId !== team.team_id;
-            return (
-              <Fragment key={team.team_id}>
-                <TableRow
-                  onClick={() => toggle(team.team_id)}
-                  aria-expanded={expanded}
-                  className={cn("cursor-pointer", dimmed && "opacity-40")}
-                >
-                  <TableCell>
-                    <span className="inline-flex items-center gap-2 font-medium">
-                      <ChevronRight
-                        aria-hidden
-                        className={cn(
-                          "size-4 text-muted-foreground transition-transform",
-                          expanded && "rotate-90",
-                        )}
-                      />
-                      <TeamMark color={team.color} imageUrl={team.image_url} size={20} />
-                      {team.name}
-                    </span>
+    <Table label={`${RAID_NAME[raidKey]} standings`}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Team</TableHead>
+          <TableHead className="text-right" title={kcHint}>KC points</TableHead>
+          <TableHead className="text-right">Party bonus</TableHead>
+          <TableHead className="text-right">Purples</TableHead>
+          <TableHead className="text-right">Total</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {teams.map((team) => {
+          const stats = team.raids[raidKey];
+          const expanded = open.has(team.team_id);
+          const dimmed = highlightTeamId && highlightTeamId !== team.team_id;
+          return (
+            <Fragment key={team.team_id}>
+              <TableRow
+                onClick={() => toggle(team.team_id)}
+                aria-expanded={expanded}
+                className={cn("cursor-pointer", dimmed && "opacity-40")}
+              >
+                <TableCell>
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <ChevronRight
+                      aria-hidden
+                      className={cn(
+                        "size-4 text-muted-foreground transition-transform",
+                        expanded && "rotate-90",
+                      )}
+                    />
+                    <TeamMark color={team.color} imageUrl={team.image_url} size={20} />
+                    {team.name}
+                  </span>
+                </TableCell>
+                <TableCell className={NUM}>{stats.kc_points}</TableCell>
+                <TableCell className={NUM}>{stats.bonus_points}</TableCell>
+                <TableCell className={NUM}>{stats.drop_points + stats.bounty_points}</TableCell>
+                <TableCell className={cn(NUM, "font-bold")}>{stats.points}</TableCell>
+              </TableRow>
+              {expanded && (
+                <TableRow className={cn("hover:bg-transparent", dimmed && "opacity-40")}>
+                  <TableCell colSpan={5} className="bg-muted/30 py-2 pl-12">
+                    <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                      <div>
+                        <dt className="inline">Player clears </dt>
+                        <dd className="inline font-semibold text-foreground">{stats.clears}</dd>
+                      </div>
+                      {TIERS.map((t) => (
+                        <div key={t.key}>
+                          <dt className="inline">{t.label} teammates </dt>
+                          <dd className="inline font-semibold text-foreground">
+                            {stats.tiers[t.key]}
+                          </dd>
+                        </div>
+                      ))}
+                      <div>
+                        <dt className="inline">Purples </dt>
+                        <dd className="inline font-semibold text-foreground">
+                          {stats.drops} ({stats.drop_points} pts)
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline">Bounty </dt>
+                        <dd className="inline font-semibold text-foreground">
+                          {stats.bounty_points} pts
+                        </dd>
+                      </div>
+                    </dl>
                   </TableCell>
-                  <TableCell className={NUM}>{stats.kc_points}</TableCell>
-                  <TableCell className={NUM}>{stats.bonus_points}</TableCell>
-                  <TableCell className={NUM}>{stats.drop_points + stats.bounty_points}</TableCell>
-                  <TableCell className={cn(NUM, "font-bold")}>{stats.points}</TableCell>
                 </TableRow>
-                {expanded && (
-                  <TableRow className={cn("hover:bg-transparent", dimmed && "opacity-40")}>
-                    <TableCell colSpan={5} className="bg-muted/30 py-2 pl-12">
-                      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums text-muted-foreground">
-                        <div>
-                          <dt className="inline">Player clears </dt>
-                          <dd className="inline font-semibold text-foreground">{stats.clears}</dd>
-                        </div>
-                        {TIERS.map((t) => (
-                          <div key={t.key}>
-                            <dt className="inline">{t.label} teammates </dt>
-                            <dd className="inline font-semibold text-foreground">
-                              {stats.tiers[t.key]}
-                            </dd>
-                          </div>
-                        ))}
-                        <div>
-                          <dt className="inline">Purples </dt>
-                          <dd className="inline font-semibold text-foreground">
-                            {stats.drops} ({stats.drop_points} pts)
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="inline">Bounty </dt>
-                          <dd className="inline font-semibold text-foreground">
-                            {stats.bounty_points} pts
-                          </dd>
-                        </div>
-                      </dl>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </Fragment>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+              )}
+            </Fragment>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

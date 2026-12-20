@@ -345,7 +345,10 @@ export function ConquestTerritoryTable({
 
   return (
     <div
-      className="rounded-xl overflow-auto"
+      role="region"
+      aria-label="Territory standings"
+      tabIndex={0}
+      className="rounded-xl overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{
         background: "hsl(var(--card))",
         border: "1px solid rgba(255,255,255,0.10)",
@@ -367,7 +370,7 @@ export function ConquestTerritoryTable({
               Territory
             </th>
             {sortedTeams.map((team) => (
-              <th key={team.id} className="px-1 sm:px-3 py-2 text-center">
+              <th scope="col" key={team.id} className="px-1 sm:px-3 py-2 text-center">
                 <div className="flex flex-col items-center gap-1 min-w-0">
                   <div
                     className="size-10 rounded overflow-hidden shrink-0 relative"

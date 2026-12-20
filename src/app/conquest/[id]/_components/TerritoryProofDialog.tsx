@@ -244,8 +244,8 @@ export function TerritoryProofDialog({
                   <table className="w-full">
                     <thead>
                       <tr className="text-xs uppercase tracking-wider text-muted-foreground border-b border-foreground/10">
-                        <th className="py-2 text-left font-medium">Player</th>
-                        <th className="py-2 text-right font-medium">
+                        <th scope="col" className="py-2 text-left font-medium">Player</th>
+                        <th scope="col" className="py-2 text-right font-medium">
                           Completions
                         </th>
                       </tr>

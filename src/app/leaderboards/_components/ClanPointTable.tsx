@@ -66,7 +66,7 @@ export default function ClanPointTable({ users }: { users: User[] }) {
         </p>
       </div>
       <Card className="flex flex-col gap-4 p-4 min-h-72 h-full">
-        <Table className="w-full sm:table-fixed">
+        <Table label="Clan points leaderboard" className="w-full sm:table-fixed">
           <TableHeader>
             <TableRow className="text-lg">
               <TableHead className="text-muted-foreground">Place</TableHead>

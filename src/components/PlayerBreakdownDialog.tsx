@@ -116,7 +116,7 @@ export function PlayerBreakdownDialog({
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
         </DialogHeader>
 
-        <Table>
+        <Table label={title}>
           <TableHeader>
             <TableRow>
               <TableHead className="text-base text-muted-foreground text-left">

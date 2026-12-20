@@ -132,7 +132,7 @@ export function DiaryTable({
           </div>
         </div>
 
-        <Table>
+        <Table label="Diary attempts">
           {!currentAttempts.length && (
             <TableCaption className="w-full w-max-24 text-lg mt-6 mb-4">
               {`There are no entries submitted for ${currentDiary} (${getScaleDisplay(

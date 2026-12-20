@@ -173,10 +173,10 @@ function AttemptsInfo({
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-popover">
             <tr className="text-muted-foreground text-xs text-left">
-              <th className="font-normal px-3 py-2">Time</th>
-              <th className="font-normal px-3 py-2">Date</th>
-              <th className="font-normal px-3 py-2">Team</th>
-              <th className="font-normal px-3 py-2">Proof</th>
+              <th scope="col" className="font-normal px-3 py-2">Time</th>
+              <th scope="col" className="font-normal px-3 py-2">Date</th>
+              <th scope="col" className="font-normal px-3 py-2">Team</th>
+              <th scope="col" className="font-normal px-3 py-2">Proof</th>
             </tr>
           </thead>
           <tbody>

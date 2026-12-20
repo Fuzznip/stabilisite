@@ -46,17 +46,22 @@ export function TopPlayersDialog({
         ) : !players?.length ? (
           <p className="text-sm text-muted-foreground">No players yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Top players"
+            tabIndex={0}
+            className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <table className="w-full min-w-[32rem] text-sm tabular-nums">
               <thead>
                 <tr className="text-right text-xs text-muted-foreground">
-                  <th className="w-10 py-2 text-left font-medium">#</th>
-                  <th className="py-2 text-left font-medium">Player</th>
-                  <th className="py-2 font-medium">Clears</th>
-                  <th className="py-2 font-medium">Avg teammates</th>
-                  <th className="py-2 font-medium">Purples</th>
-                  <th className="py-2 font-medium">Pts</th>
-                  <th className="w-11 py-2">
+                  <th scope="col" className="w-10 py-2 text-left font-medium">#</th>
+                  <th scope="col" className="py-2 text-left font-medium">Player</th>
+                  <th scope="col" className="py-2 font-medium">Clears</th>
+                  <th scope="col" className="py-2 font-medium">Avg teammates</th>
+                  <th scope="col" className="py-2 font-medium">Purples</th>
+                  <th scope="col" className="py-2 font-medium">Pts</th>
+                  <th scope="col" className="w-11 py-2">
                     <span className="sr-only">Details</span>
                   </th>
                 </tr>
