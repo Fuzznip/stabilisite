@@ -13,6 +13,8 @@ export default async function LoginPage(): Promise<React.ReactElement> {
           src={"/banner.png"}
           alt="Stability Banner"
           fill
+          fetchPriority="high"
+          loading="eager"
           sizes="(min-width: 640px) 50vw, 100vw"
           className="object-contain"
         />

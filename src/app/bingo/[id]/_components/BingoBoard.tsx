@@ -76,7 +76,7 @@ function BingoCard({
               <Image
                 src={tile?.img_src || ""}
                 fill
-                priority
+                loading="eager"
                 sizes="(min-width: 1024px) 12vw, 20vw"
                 className="object-contain"
                 alt={`${tile?.name} tile image`}

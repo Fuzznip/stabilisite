@@ -633,7 +633,8 @@ export function TilePage({
               <Image
                 src={tile.img_src || ""}
                 fill
-                priority
+                fetchPriority="high"
+                loading="eager"
                 sizes="288px"
                 className="object-contain"
                 alt={`${tile.name} image`}

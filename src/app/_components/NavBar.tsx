@@ -37,7 +37,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
             src="/banner.png"
             alt="Stability home"
             fill
-            priority
+            loading="eager"
             sizes="(min-width: 640px) 144px, 112px"
             className="object-contain"
           />

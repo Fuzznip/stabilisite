@@ -71,7 +71,7 @@ async function ProfileHeader({
           <Image
             src={user.discordImg}
             alt=""
-            priority
+            loading="eager"
             className="object-contain"
             sizes="80px"
             fill

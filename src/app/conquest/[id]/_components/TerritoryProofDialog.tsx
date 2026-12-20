@@ -304,7 +304,7 @@ export function TerritoryProofDialog({
                     sizes="(max-width: 1400px) 95vw, 1400px"
                     unoptimized
                     className="object-contain transition-transform duration-300 group-hover:scale-[1.01]"
-                    priority
+                    loading="eager"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
                   <div className="absolute bottom-4 right-4 px-4 py-2 bg-black/70 text-white text-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-sm">
@@ -413,7 +413,7 @@ export function TerritoryProofDialog({
               sizes="95vw"
               unoptimized
               className="object-contain"
-              priority
+              loading="eager"
             />
           </div>
 
