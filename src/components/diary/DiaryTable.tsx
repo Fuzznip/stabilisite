@@ -185,8 +185,10 @@ export function DiaryTable({
                       href={attempt.proof || ""}
                       className="w-auto h-auto"
                       target="_blank"
+                      rel="noreferrer"
+                      aria-label="Open proof in a new tab"
                     >
-                      <Camera className="!size-6" />
+                      <Camera aria-hidden className="!size-6" />
                     </Link>
                   </Button>
                 </TableCell>

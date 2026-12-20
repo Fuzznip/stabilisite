@@ -177,6 +177,7 @@ function RefreshButton({ toastId }: { toastId: string | number }) {
       disabled={isLoading}
       className="text-card-foreground hover:text-foreground bg-card p-2"
       size="icon"
+      aria-label="Refresh recent drops"
     >
       <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
     </Button>

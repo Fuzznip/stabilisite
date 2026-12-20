@@ -164,8 +164,9 @@ function AttemptsInfo({
           variant="ghost"
           size="icon"
           className="size-6 text-muted-foreground"
+          aria-label="Show attempts"
         >
-          <Info className="size-4" />
+          <Info aria-hidden className="size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-h-72 overflow-auto p-0">

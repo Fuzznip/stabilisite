@@ -27,6 +27,9 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
+/** Literal class names so Tailwind generates them. */
+const ICON_SIZES: Record<number, string> = { 4: "size-4", 5: "size-5", 6: "size-6" };
+
 const PAGE_SIZE = 10;
 
 type ProofData = {
@@ -104,8 +107,8 @@ export function PlayerBreakdownDialog({
   return (
     <Dialog onOpenChange={(open) => { if (!open) setPage(0); }}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Eye className={`size-${iconSize}`} />
+        <Button variant="ghost" size="icon" aria-label="View player breakdown">
+          <Eye aria-hidden className={ICON_SIZES[iconSize] ?? "size-5"} />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
