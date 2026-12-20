@@ -45,9 +45,9 @@ export default async function RootLayout({
         >
           <ThemedBackground />
           <NavBar />
-          <div className="flex flex-col w-full px-2 lg:px-0 lg:max-w-10/12 min-w-96 mx-auto mt-4 gap-12 pb-20 md:pb-0 overflow-x-hidden">
+          <main className="flex flex-col w-full min-w-0 px-3 sm:px-4 lg:px-0 lg:max-w-10/12 mx-auto mt-4 gap-12 pb-20 md:pb-0 overflow-x-clip">
             {children}
-          </div>
+          </main>
           <Toaster richColors />
           {viewAsEnabled() && (
             <ViewAsSwitcher choices={viewAsChoices()} current={await viewAsUserId()} />
