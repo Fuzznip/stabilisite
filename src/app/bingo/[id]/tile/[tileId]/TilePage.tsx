@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
+import { InfoTip } from "@/components/ui/info-tip";
 import { cn } from "@/lib/utils";
 import { Task, TeamProgress, TileWithTasks, Trigger } from "@/lib/types/v2";
 import { ProgressSkeleton } from "./ProgressSkeleton";
@@ -134,53 +135,59 @@ function ItemGrid({ items }: { items: ChallengeDisplayItem[] }) {
           (hasNoRequirement && item.quantity >= 1);
 
         return (
-          <Tooltip key={item.id}>
-            <TooltipTrigger asChild>
-              <div className="relative group">
-                <div
-                  className={cn(
-                    "relative size-20 rounded-lg border-2 transition-all duration-200",
-                    isCompleted
-                      ? "border-emerald-500 shadow-md shadow-emerald-500/20"
-                      : "border-foreground/20 opacity-50 group-hover:opacity-75",
-                  )}
-                >
-                  <Image
-                    src={item.imgPath || ""}
-                    alt={item.name || "Item"}
-                    fill
-                    sizes="80px"
-                    unoptimized
-                    className="rounded-md object-contain p-1"
-                  />
-                  {isCompleted && (
-                    <div className="absolute -top-1.5 -right-1.5 bg-emerald-500 rounded-full p-1 shadow-md">
-                      <Check className="size-4 text-white stroke-[3]" />
-                    </div>
-                  )}
-                  {item.required != null && item.required > 1 && (
-                    <div className="absolute bottom-0 right-0 bg-black/80 text-white text-xs font-bold px-2 py-0.5 rounded-tl-lg rounded-br-md">
-                      {item.quantity}/{item.required}
-                    </div>
-                  )}
-                  {hasNoRequirement && item.quantity >= 1 && (
-                    <div className="absolute bottom-0 right-0 bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded-tl-lg rounded-br-md">
-                      {item.quantity}
-                    </div>
-                  )}
-                  {item.value > 1 && !hasProgressBadge && (
-                    <div className="absolute -top-1.5 -left-1.5 size-5 rounded-full flex items-center justify-center bg-stability text-white text-[10px] font-bold shadow-md">
-                      {item.value}
-                    </div>
-                  )}
-                </div>
+          <InfoTip
+            key={item.id}
+            className="text-sm"
+            content={
+              <>
+                {item.name}
+                {item.value > 1 && ` (${item.value} pts)`}
+              </>
+            }
+          >
+            <button
+              type="button"
+              className="relative group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div
+                className={cn(
+                  "relative size-20 rounded-lg border-2 transition-all duration-200",
+                  isCompleted
+                    ? "border-emerald-500 shadow-md shadow-emerald-500/20"
+                    : "border-foreground/20 opacity-50 group-hover:opacity-75",
+                )}
+              >
+                <Image
+                  src={item.imgPath || ""}
+                  alt={item.name || "Item"}
+                  fill
+                  sizes="80px"
+                  unoptimized
+                  className="rounded-md object-contain p-1"
+                />
+                {isCompleted && (
+                  <div className="absolute -top-1.5 -right-1.5 bg-emerald-500 rounded-full p-1 shadow-md">
+                    <Check className="size-4 text-white stroke-[3]" />
+                  </div>
+                )}
+                {item.required != null && item.required > 1 && (
+                  <div className="absolute bottom-0 right-0 bg-black/80 text-white text-xs font-bold px-2 py-0.5 rounded-tl-lg rounded-br-md">
+                    {item.quantity}/{item.required}
+                  </div>
+                )}
+                {hasNoRequirement && item.quantity >= 1 && (
+                  <div className="absolute bottom-0 right-0 bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded-tl-lg rounded-br-md">
+                    {item.quantity}
+                  </div>
+                )}
+                {item.value > 1 && !hasProgressBadge && (
+                  <div className="absolute -top-1.5 -left-1.5 size-5 rounded-full flex items-center justify-center bg-stability text-white text-[10px] font-bold shadow-md">
+                    {item.value}
+                  </div>
+                )}
               </div>
-            </TooltipTrigger>
-            <TooltipContent>
-              {item.name}
-              {item.value > 1 && ` (${item.value} pts)`}
-            </TooltipContent>
-          </Tooltip>
+            </button>
+          </InfoTip>
         );
       })}
     </div>

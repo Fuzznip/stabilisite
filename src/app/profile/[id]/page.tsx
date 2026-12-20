@@ -17,8 +17,11 @@ import { DiaryApplication, RaidName, User } from "@/lib/types";
 import ProfileDiaries from "../../../components/diary/ProfileDiaries";
 import { Suspense } from "react";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-import { Tooltip } from "@/components/ui/tooltip";
-import { TooltipContent, TooltipTrigger } from "@radix-ui/react-tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSplits } from "@/lib/fetch/getSplits";
 import getUser from "@/lib/fetch/getUser";
@@ -82,16 +85,18 @@ async function ProfileHeader({
         <div className="flex flex-col items-start w-full">
           <h1 className="text-3xl sm:text-4xl font-extrabold flex items-center gap-3 min-w-0 max-w-full">
             <span className="break-words min-w-0">{user?.runescapeName}</span>
-            <Tooltip>
-              <TooltipTrigger
-                className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            {/* A popover, not a tooltip: this is information people want,
+                and tooltips never open on touch screens. */}
+            <Popover>
+              <PopoverTrigger
+                className="relative touch-target shrink-0 rounded-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Membership details"
               >
                 <IdCard aria-hidden className="size-6" />
-              </TooltipTrigger>
-              <TooltipContent
-                className="bg-background p-4 border text-sm rounded-xl flex gap-2 flex-col max-w-[min(20rem,calc(100vw-2rem))] z-50"
-                side="right"
+              </PopoverTrigger>
+              <PopoverContent
+                className="bg-background p-4 text-sm font-normal rounded-xl flex gap-2 flex-col w-fit max-w-[min(20rem,calc(100vw-2rem))]"
+                side="bottom"
                 align="start"
                 sideOffset={8}
               >
@@ -103,8 +108,8 @@ async function ProfileHeader({
                     Previously known as: {user.previousNames.join(", ")}
                   </p>
                 ) : undefined}
-              </TooltipContent>
-            </Tooltip>
+              </PopoverContent>
+            </Popover>
           </h1>
           {user?.altNames && (
             <div className="text-foreground/60 text-base sm:text-lg break-words max-w-full">

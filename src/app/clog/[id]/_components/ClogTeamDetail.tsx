@@ -6,11 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { LeaderboardTeam } from "@/components/event-leaderboard/EventLeaderboard";
 import { CLOG_REFETCH_MS } from "./ClogBoard";
 import type { ClogSlot, ClogTeamPlayers } from "@/lib/types/v2";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { InfoTip } from "@/components/ui/info-tip";
 import { cn, collectionLogItemImage } from "@/lib/utils";
 
 async function fetchPlayers(eventId: string): Promise<ClogTeamPlayers[]> {
@@ -149,40 +145,36 @@ export function ClogTeamDetail({
                 {player.drops.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {player.drops.map((drop) => (
-                      <Tooltip key={`${player.player_id}-${drop.item_id}`}>
-                        <TooltipTrigger asChild>
-                          <span
-                            className={cn(
-                              "relative inline-flex size-12 items-center justify-center rounded border",
-                              drop.points >= highValuePoints
-                                ? "border-yellow-500/50 bg-yellow-500/10"
-                                : "border-border bg-muted/40",
-                            )}
-                          >
-                            <Image
-                              src={collectionLogItemImage(drop.item_id)}
-                              alt={drop.item_name}
-                              width={44}
-                              height={38}
-                              unoptimized
-                              className="object-contain"
-                            />
-                          </span>
-                        </TooltipTrigger>
-                        {/* Local surface, not the stock bg-primary one, so
-                            text-muted-foreground reads as muted. showArrow is
-                            off because the arrow's colour is hardcoded in the
-                            primitive and would stay bg-primary. */}
-                        <TooltipContent
-                          showArrow={false}
-                          className="border bg-background text-foreground"
+                      <InfoTip
+                        key={`${player.player_id}-${drop.item_id}`}
+                        content={
+                          <>
+                            <span className="block">{drop.item_name}</span>
+                            <span className="block text-muted-foreground">
+                              {drop.page}
+                            </span>
+                          </>
+                        }
+                      >
+                        <button
+                          type="button"
+                          className={cn(
+                            "relative inline-flex size-12 items-center justify-center rounded border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            drop.points >= highValuePoints
+                              ? "border-yellow-500/50 bg-yellow-500/10"
+                              : "border-border bg-muted/40",
+                          )}
                         >
-                          <span className="block">{drop.item_name}</span>
-                          <span className="block text-muted-foreground">
-                            {drop.page}
-                          </span>
-                        </TooltipContent>
-                      </Tooltip>
+                          <Image
+                            src={collectionLogItemImage(drop.item_id)}
+                            alt={drop.item_name}
+                            width={44}
+                            height={38}
+                            unoptimized
+                            className="object-contain"
+                          />
+                        </button>
+                      </InfoTip>
                     ))}
                   </div>
                 )}
