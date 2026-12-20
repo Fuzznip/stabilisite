@@ -74,16 +74,15 @@ export function TerritoryProofDialog({
 
   const dialogOpen = isControlled ? controlledOpen! : internalOpen;
 
-  useEffect(() => {
-    if (dialogOpen) setEnabled(true);
-  }, [dialogOpen]);
+  // Fetch proofs on first open and keep them afterwards. Adjusting state while
+  // rendering (rather than in an effect) avoids an extra render pass.
+  if (dialogOpen && !enabled) setEnabled(true);
 
   function handleOpenChange(v: boolean) {
     if (isControlled) {
       controlledOnOpenChange?.(v);
     } else {
       setInternalOpen(v);
-      if (v) setEnabled(true);
     }
   }
   const [selectedIndex, setSelectedIndex] = useState(0);
