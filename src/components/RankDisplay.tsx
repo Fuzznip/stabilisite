@@ -15,7 +15,7 @@ export default function RankDisplay({
           src={`/${rankColor?.name.toLowerCase()}.png`}
           alt={`${rankColor?.name.toLowerCase()} rank`}
           className="absolute object-contain"
-          sizes="100%"
+          sizes="24px"
           fill
         />
       </div>

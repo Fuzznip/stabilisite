@@ -77,7 +77,7 @@ function BingoCard({
                 src={tile?.img_src || ""}
                 fill
                 priority
-                sizes="100%"
+                sizes="(min-width: 1024px) 12vw, 20vw"
                 className="object-contain"
                 alt={`${tile?.name} tile image`}
               />
@@ -91,9 +91,9 @@ function BingoCard({
                   <Image
                     src={medalSrc}
                     fill
-                    sizes="100%"
+                    sizes="(min-width: 1024px) 6vw, 10vw"
                     className="object-contain drop-shadow-[5px_5px_5px_rgba(0,0,0,0.5)]"
-                    alt="Bronze Medal"
+                    alt={`${progress?.status.medal_level} medal`}
                   />
                 </div>
               )}

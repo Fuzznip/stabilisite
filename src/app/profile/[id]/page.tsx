@@ -68,7 +68,7 @@ async function ProfileHeader({
           src={user?.discordImg || ""}
           alt="Profile pic"
           className="absolute object-contain"
-          sizes="100%"
+          sizes="80px"
           fill
         />
       </div>
@@ -168,7 +168,7 @@ async function UserRankAndStats({
                   src={`/${rank?.name.toLowerCase()}.png`}
                   alt={`${rank?.name.toLowerCase()} rank`}
                   className="absolute object-contain"
-                  sizes="100%"
+                  sizes="40px"
                   fill
                 />
               </div>
@@ -221,7 +221,7 @@ async function UserRaidTiers({
                   alt="Achievement background"
                   className="object-cover"
                   fill
-                  sizes="100%"
+                  sizes="(min-width: 1280px) 40vw, 100vw"
                 />
               </div>
               <div className="bg-gradient-to-r from-black to-transparent to-80% z-20 w-full h-full flex gap-1 flex-col text-2xl py-2 px-4 my-auto">
@@ -300,7 +300,7 @@ async function UserAchievements({
                           : "object-cover"
                       )}
                       fill
-                      sizes="100%"
+                      sizes="(min-width: 1280px) 40vw, 100vw"
                     />
                   </div>
                   <div className="bg-background/40 z-20 w-full h-full flex">
@@ -355,7 +355,7 @@ async function UserStats({
             src="/combat.png"
             alt="Combat level"
             className="absolute object-contain"
-            sizes="100%"
+            sizes="32px"
             fill
           />
         </div>
@@ -367,7 +367,7 @@ async function UserStats({
             src="/level.png"
             alt="Total level"
             className="absolute object-contain"
-            sizes="100%"
+            sizes="32px"
             fill
           />
         </div>

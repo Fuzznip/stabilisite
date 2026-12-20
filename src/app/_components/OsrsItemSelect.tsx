@@ -89,7 +89,7 @@ export function OsrsItemSelect({ value, onItemSelect }: Props) {
                     <Image
                       src={item.image || ""}
                       alt={item.name}
-                      sizes="100%"
+                      sizes="24px"
                       fill
                       className="rounded-sm absolute object-contain"
                     />

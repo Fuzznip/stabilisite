@@ -37,7 +37,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
             src={"/banner.png"}
             alt="Stability Banner"
             fill
-            sizes="100%"
+            sizes="144px"
             className="object-contain"
           />
         </Link>
@@ -72,7 +72,7 @@ export default async function NavBar(): Promise<React.ReactElement> {
                   src={user?.image || ""}
                   alt="Profile pic"
                   className="absolute object-cover"
-                  sizes="100%"
+                  sizes="40px"
                   fill
                 />
               </Button>

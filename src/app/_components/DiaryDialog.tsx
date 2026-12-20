@@ -808,7 +808,7 @@ function ProofField({ onFileSelect }: { onFileSelect: (file: File) => void }) {
                 alt="Preview"
                 fill
                 className="object-contain"
-                sizes="100%"
+                sizes="(min-width: 640px) 512px, 100vw"
               />
             </CardContent>
           ) : (

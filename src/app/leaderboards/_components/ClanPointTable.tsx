@@ -111,7 +111,7 @@ export default function ClanPointTable({ users }: { users: User[] }) {
                         src={`/${rank?.name.toLowerCase()}.png`}
                         alt={`${rank?.name.toLowerCase()} rank`}
                         className="absolute object-contain"
-                        sizes="100%"
+                        sizes="24px"
                         fill
                       />
                     </div>

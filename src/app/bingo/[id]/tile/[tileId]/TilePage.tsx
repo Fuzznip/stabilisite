@@ -634,7 +634,7 @@ export function TilePage({
                 src={tile.img_src || ""}
                 fill
                 priority
-                sizes="100%"
+                sizes="288px"
                 className="object-contain"
                 alt={`${tile.name} image`}
               />

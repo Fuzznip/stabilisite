@@ -13,7 +13,7 @@ export default async function LoginPage(): Promise<React.ReactElement> {
           src={"/banner.png"}
           alt="Stability Banner"
           fill
-          sizes="100%"
+          sizes="(min-width: 640px) 50vw, 100vw"
           className="object-contain"
         />
       </div>
