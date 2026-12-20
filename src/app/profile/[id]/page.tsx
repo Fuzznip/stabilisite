@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { Tooltip } from "@/components/ui/tooltip";
 import { TooltipContent, TooltipTrigger } from "@radix-ui/react-tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getSplits } from "@/lib/fetch/getSplits";
 import getUser from "@/lib/fetch/getUser";
 import { ProfileSearch } from "./_components/ProfileSearch";
@@ -38,9 +39,11 @@ export default async function ProfilePage({
   params: Promise<{ id: string }>;
 }): Promise<React.ReactElement> {
   const { id } = await params;
-  const user = await getUser(id);
-  const users = await getUsers();
-  const viewer = await getAuthUser();
+  const [user, users, viewer] = await Promise.all([
+    getUser(id),
+    getUsers(),
+    getAuthUser(),
+  ]);
   return user?.runescapeName ? (
     <>
       <ProfileSearch users={users || []} />
@@ -62,26 +65,32 @@ async function ProfileHeader({
   canRemove: boolean;
 }): Promise<React.ReactElement> {
   return (
-    <div className="flex gap-8 items-center">
-      <div className="size-20 aspect-square rounded-full relative overflow-hidden active:outline-2 active:outline-blue-500">
-        <Image
-          src={user?.discordImg || ""}
-          alt="Profile pic"
-          className="absolute object-contain"
-          sizes="80px"
-          fill
-        />
+    <div className="flex flex-wrap gap-4 sm:gap-8 items-center">
+      <div className="size-16 sm:size-20 shrink-0 rounded-full relative overflow-hidden bg-accent">
+        {user?.discordImg && (
+          <Image
+            src={user.discordImg}
+            alt=""
+            priority
+            className="object-contain"
+            sizes="80px"
+            fill
+          />
+        )}
       </div>
-      <div className="flex flex-col max-w-full">
+      <div className="flex flex-col min-w-0 flex-1">
         <div className="flex flex-col items-start w-full">
-          <h1 className="text-4xl font-extrabold flex items-center">
-            {user?.runescapeName}
+          <h1 className="text-3xl sm:text-4xl font-extrabold flex items-center gap-3 min-w-0 max-w-full">
+            <span className="break-words min-w-0">{user?.runescapeName}</span>
             <Tooltip>
-              <TooltipTrigger asChild>
-                <IdCard className="size-6 ml-4" />
+              <TooltipTrigger
+                className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Membership details"
+              >
+                <IdCard aria-hidden className="size-6" />
               </TooltipTrigger>
               <TooltipContent
-                className="bg-background p-4 border text-sm rounded-xl flex gap-2 flex-col"
+                className="bg-background p-4 border text-sm rounded-xl flex gap-2 flex-col max-w-[min(20rem,calc(100vw-2rem))] z-50"
                 side="right"
                 align="start"
                 sideOffset={8}
@@ -89,27 +98,23 @@ async function ProfileHeader({
                 <span>
                   Member since {formatDate(new Date(user?.joinDate || ""))}
                 </span>
-                {user?.previousNames}
                 {user?.previousNames?.length ? (
-                  <div className="flex gap-1 text-muted-foreground">
-                    <span>Previously known as:</span>
-                    <div className="flex">
-                      {user?.previousNames?.join(", ")}
-                    </div>
-                  </div>
+                  <p className="text-muted-foreground">
+                    Previously known as: {user.previousNames.join(", ")}
+                  </p>
                 ) : undefined}
               </TooltipContent>
             </Tooltip>
           </h1>
           {user?.altNames && (
-            <div className="text-foreground/60 text-lg flex">
+            <div className="text-foreground/60 text-base sm:text-lg break-words max-w-full">
               {user.altNames.join(", ")}
             </div>
           )}
         </div>
       </div>
       {canRemove && user?.isMember && user.discordId && user.runescapeName && (
-        <div className="ml-auto">
+        <div className="sm:ml-auto">
           <RemoveFromClanButton
             discordId={user.discordId}
             runescapeName={user.runescapeName}
@@ -139,7 +144,7 @@ async function ProfileStats({
         </div>
       </div>
 
-      <Suspense fallback={<div className="w-72 h-72 bg-blue-400" />}>
+      <Suspense fallback={<Skeleton className="w-full h-72" />}>
         <SplitChart user={user} splits={splits} />
       </Suspense>
     </div>
@@ -173,7 +178,7 @@ async function UserRankAndStats({
                 />
               </div>
               <div
-                className={`capitalize text-4xl ${rank?.textColor} dark:brightness-150 brightness-90`}
+                className={`capitalize text-3xl sm:text-4xl ${rank?.textColor} dark:brightness-150 brightness-90`}
               >
                 {rank?.name}
               </div>
@@ -199,8 +204,10 @@ async function UserRaidTiers({
 }: {
   user?: User;
 }): Promise<React.ReactElement> {
-  const raidTierApplications = await getRaidTierApplications(user);
-  const raids = await getRaids();
+  const [raidTierApplications, raids] = await Promise.all([
+    getRaidTierApplications(user),
+    getRaids(),
+  ]);
 
   const maxRaidTiers = getMaxRaidTiers(raidTierApplications, raids);
 
@@ -208,7 +215,6 @@ async function UserRaidTiers({
     <section className="flex flex-col w-full xl:w-1/2">
       <h2 className="text-2xl mb-2">Raid Tiers</h2>
       <div className="flex w-full items-start justify-between h-72 flex-col">
-        {" "}
         {Object.keys(maxRaidTiers).map((raidKey) => (
           <Card
             key={raidKey}
@@ -218,7 +224,7 @@ async function UserRaidTiers({
               <div className="absolute inset-0">
                 <Image
                   src={`/${raidKey}.png`}
-                  alt="Achievement background"
+                  alt=""
                   className="object-cover"
                   fill
                   sizes="(min-width: 1280px) 40vw, 100vw"
@@ -247,8 +253,10 @@ async function UserAchievements({
 }: {
   user?: User;
 }): Promise<React.ReactElement> {
-  const diaries = await getDiaries();
-  const entries = await getDiaryEntries(user);
+  const [diaries, entries] = await Promise.all([
+    getDiaries(),
+    getDiaryEntries(user),
+  ]);
   const acceptedDiaries = entries.filter(
     (entry) => entry.status === "Accepted"
   );
@@ -293,7 +301,7 @@ async function UserAchievements({
                           ? getCAForShorthand(combatAchievement.shorthand || "")
                           : diary.name
                       }.png`}
-                      alt="Achievement background"
+                      alt=""
                       className={cn(
                         diary.name === "Combat Achievements"
                           ? "object-contain object-right"
@@ -348,7 +356,7 @@ async function UserStats({
   const combatLevel = details?.combatLevel;
   const totalLevel = details?.latestSnapshot?.data.skills.overall.level;
   return (
-    <div className="flex items-center w-full text-4xl">
+    <div className="flex items-center w-full text-3xl sm:text-4xl tabular-nums">
       <div className="flex items-center w-1/2 justify-center border-r-2 border-border pr-4 mr-4">
         <div className="relative size-8 mr-2">
           <Image
@@ -379,37 +387,11 @@ async function UserStats({
 
 function UserStatsLoading(): React.ReactElement {
   return (
-    <div className="flex w-[260px] h-10 items-center justify-between">
+    <div className="flex w-full max-w-[260px] h-10 items-center justify-between">
       <LoadingSpinner />
     </div>
   );
 }
-
-// async function UserAchievements(): Promise<React.ReactElement> {
-//   const details = await getPlayerDetails();
-
-//   const infernoComplete =
-//     (details?.latestSnapshot?.data.bosses.tzkal_zuk.kills || 0) > 0;
-//   return (
-//     <section className="flex flex-col w-full">
-//       <h2 className="text-2xl font-bold mb-2">Achievements</h2>
-//       {infernoComplete && (
-//         <div className="relative w-full  h-fit py-2 items-center flex overflow-hidden border rounded-xl">
-//           <div className="w-full h-full from-background to-transparent from-20% absolute z-10" />
-//           <Image
-//             src="/inferno.png"
-//             alt="inferno"
-//             fill
-//             className="absolute object-cover"
-//           />
-//           <div className="text-white text-2xl font-bold z-20 mx-auto w-fit">
-//             Infernal Cape
-//           </div>
-//         </div>
-//       )}
-//     </section>
-//   );
-// }
 
 function NoProfileMessage({
   user,
@@ -417,12 +399,12 @@ function NoProfileMessage({
   user: User | undefined;
 }): React.ReactElement {
   return (
-    <Card className="w-fit mx-auto px-8 py-6 mt-42 flex flex-col">
-      <div className="flex items-center">
-        <TriangleAlert className="size-18 mr-6 text-stability" />
-        <div className="flex flex-col">
-          <h1 className="text-3xl">No Profile found</h1>
-          <p className="text-muted-foreground text-xl">
+    <Card className="w-full max-w-xl mx-auto px-6 sm:px-8 py-6 mt-12 sm:mt-42 flex flex-col">
+      <div className="flex items-center gap-4 sm:gap-6">
+        <TriangleAlert aria-hidden className="size-12 sm:size-18 shrink-0 text-stability" />
+        <div className="flex flex-col min-w-0">
+          <h1 className="text-2xl sm:text-3xl">No Profile found</h1>
+          <p className="text-muted-foreground text-lg sm:text-xl">
             Please come back after joining the clan and syncing your profile
           </p>
         </div>
@@ -442,23 +424,11 @@ function NoProfileMessage({
 function getMaxCombatAcheivement(
   entries: DiaryApplication[]
 ): DiaryApplication | null {
-  const gmDiary = entries.filter(
-    (entry) => entry.shorthand === "gm" && entry.status === "Accepted"
-  )[0];
-  const masterDiary = entries.filter(
-    (entry) => entry.shorthand === "master" && entry.status === "Accepted"
-  )[0];
-  const eliteDiary = entries.filter(
-    (entry) => entry.shorthand === "elite" && entry.status === "Accepted"
-  )[0];
-
-  if (gmDiary) {
-    return gmDiary;
-  } else if (masterDiary) {
-    return masterDiary;
-  } else if (eliteDiary) {
-    return eliteDiary;
-  } else {
-    return null;
+  for (const shorthand of ["gm", "master", "elite"]) {
+    const entry = entries.find(
+      (e) => e.shorthand === shorthand && e.status === "Accepted"
+    );
+    if (entry) return entry;
   }
+  return null;
 }
