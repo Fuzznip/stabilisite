@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getDiaryApplications } from "@/lib/db/diary";
 import { getApplications } from "@/lib/fetch/getApplications";
@@ -9,38 +8,19 @@ import {
   RaidTierApplication,
   RankApplication,
 } from "@/lib/types";
-import { differenceInCalendarDays, formatDistanceToNow } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
 import acceptApplication from "./_actions/acceptApplication";
 import inviteApplication from "./_actions/inviteApplication";
 import rejectApplication from "./_actions/rejectApplication";
 import ClanActionButton from "./_components/ClanActionButton";
 import RejectModal from "./_components/RejectModal";
-import AcceptButton from "./_components/AcceptButton";
-import {
-  CheckCircle,
-  CircleCheck,
-  CircleX,
-  Info,
-  TriangleAlert,
-  XCircle,
-} from "lucide-react";
-import {
-  formatDateTime,
-  getCAForShorthand,
-  getScaleDisplay,
-} from "@/lib/utils";
+import { CircleCheck, CircleX, Info } from "lucide-react";
+import { getCAForShorthand, getScaleDisplay } from "@/lib/utils";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
+import { NotAuthorized } from "@/components/NotAuthorized";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import Image from "next/image";
 import rejectDiaryApplication from "./_actions/rejectDiaryApplication";
 import acceptDiaryApplication from "./_actions/acceptDiaryApplication";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { getRaidTierApplications } from "@/lib/db/raidTier";
 import { getRaids } from "@/lib/fetch/getRaids";
 import rejectRaidTierApplication from "./_actions/rejectRaidTierApplication";
@@ -58,6 +38,16 @@ import acceptRankApplication from "./_actions/acceptRankApplication";
 import { getRankApplications } from "@/lib/db/rank";
 import { getRanks } from "@/lib/fetch/getRanks";
 import getUser from "@/lib/fetch/getUser";
+import {
+  ApplicationCard,
+  ApplicationGrid,
+  EmptyApplications,
+  Field,
+  PendingActions,
+  ProofImage,
+  Verdict,
+  validProof,
+} from "./_components/ApplicationCard";
 
 const TABS = ["clan", "diary", "raids", "ranks"];
 
@@ -70,110 +60,75 @@ export default async function ApplicationPage({
   const { tab } = await searchParams;
   const initialTab = typeof tab === "string" && TABS.includes(tab) ? tab : "clan";
 
-  const applications = await getApplications();
-  const diaryApplications = await getDiaryApplications();
-  const raidTierApplications = await getRaidTierApplications();
-  const rankApplications = await getRankApplications();
   const user = await getAuthUser();
-
   if (!user?.isAdmin) {
-    return (
-      <Alert className="w-1/2 mx-auto bg-muted">
-        <TriangleAlert className="size-4" />
-        <AlertTitle>Page not found</AlertTitle>
-        <AlertDescription>What are you trying to do?</AlertDescription>
-      </Alert>
-    );
+    return <NotAuthorized />;
   }
 
+  const [applications, diaryApplications, raidTierApplications, rankApplications] =
+    await Promise.all([
+      getApplications(),
+      getDiaryApplications(),
+      getRaidTierApplications(),
+      getRankApplications(),
+    ]);
+
+  const tabs = [
+    {
+      value: "clan",
+      label: "Clan",
+      open: applications.filter((a) => isOpen(a.status)).length,
+      content: applications.length ? (
+        <ClanApplications applications={sortApplications(applications)} />
+      ) : null,
+    },
+    {
+      value: "diary",
+      label: "Diary",
+      open: countPending(diaryApplications),
+      content: diaryApplications.length ? (
+        <DiaryApplications diaryApplications={sortApplications(diaryApplications)} />
+      ) : null,
+    },
+    {
+      value: "raids",
+      label: "Raid Tier",
+      open: countPending(raidTierApplications),
+      content: raidTierApplications.length ? (
+        <RaidTierApplications applications={sortApplications(raidTierApplications)} />
+      ) : null,
+    },
+    {
+      value: "ranks",
+      label: "Rank",
+      open: countPending(rankApplications),
+      content: rankApplications.length ? (
+        <RankApplications applications={sortApplications(rankApplications)} />
+      ) : null,
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-8 mx-auto sm:mx-0">
+    <div className="flex flex-col gap-8 min-w-0">
       <h1 className="text-3xl font-bold">Applications</h1>
-      <Tabs defaultValue={initialTab}>
-        <TabsList className="py-1 h-auto mb-4 flex items-center gap-4 w-fit">
-          <TabsTrigger value="clan" className="flex items-center text-lg">
-            <span>Clan</span>
-            <Badge className="ml-2 bg-foreground text-background">
-              {
-                applications.filter((application) =>
-                  isOpen(application.status),
-                ).length
-              }
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="diary" className="flex items-center text-lg">
-            <span>Diary</span>
-            <Badge className="ml-2 bg-foreground text-background">
-              {
-                diaryApplications.filter(
-                  (application) => application.status === "Pending",
-                ).length
-              }
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="raids" className="flex items-center text-lg">
-            <span>Raid Tier</span>
-            <Badge className="ml-2 bg-foreground text-background">
-              {
-                raidTierApplications.filter(
-                  (application) => application.status === "Pending",
-                ).length
-              }
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="ranks" className="flex items-center text-lg">
-            <span>Rank</span>
-            <Badge className="ml-2 bg-foreground text-background">
-              {
-                rankApplications.filter(
-                  (application) => application.status === "Pending",
-                ).length
-              }
-            </Badge>
-          </TabsTrigger>
+      <Tabs defaultValue={initialTab} className="min-w-0">
+        <TabsList className="py-1 mb-4 gap-2 sm:gap-4">
+          {tabs.map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="flex items-center text-base sm:text-lg"
+            >
+              <span>{t.label}</span>
+              <Badge className="ml-2 bg-foreground text-background">{t.open}</Badge>
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <TabsContent value="clan">
-          {applications.length > 0 ? (
-            <ClanApplications applications={sortApplications(applications)} />
-          ) : (
-            <Card className="w-fit text-2xl px-8 pt-6">
-              <CardContent>No current applications</CardContent>
-            </Card>
-          )}
-        </TabsContent>
-        <TabsContent value="diary">
-          {diaryApplications.length > 0 ? (
-            <DiaryApplications
-              diaryApplications={sortApplications(diaryApplications)}
-            />
-          ) : (
-            <Card className="w-fit text-2xl px-8 pt-6">
-              <CardContent>No current applications</CardContent>
-            </Card>
-          )}
-        </TabsContent>
-        <TabsContent value="raids">
-          {diaryApplications.length > 0 ? (
-            <RaidTierApplications
-              applications={sortApplications(raidTierApplications)}
-            />
-          ) : (
-            <Card className="w-fit text-2xl px-8 pt-6">
-              <CardContent>No current applications</CardContent>
-            </Card>
-          )}
-        </TabsContent>
-        <TabsContent value="ranks">
-          {diaryApplications.length > 0 ? (
-            <RankApplications
-              applications={sortApplications(rankApplications)}
-            />
-          ) : (
-            <Card className="w-fit text-2xl px-8 pt-6">
-              <CardContent>No current applications</CardContent>
-            </Card>
-          )}
-        </TabsContent>
+        {tabs.map((t) => (
+          <TabsContent key={t.value} value={t.value}>
+            {t.content ?? <EmptyApplications />}
+          </TabsContent>
+        ))}
       </Tabs>
     </div>
   );
@@ -185,133 +140,76 @@ function ClanApplications({
   applications: Application[];
 }): React.ReactElement {
   return (
-    <ul className="flex items-center flex-wrap gap-8">
+    <ApplicationGrid>
       {applications.map((application) => {
-        const timeAgo = formatDistanceToNow(application.date || new Date(), {
-          addSuffix: true,
-        });
+        const id = application.id || "";
         return (
-          <Card
+          <ApplicationCard
             key={application.id}
-            className="border px-4 pt-2 pb-4 rounded-lg flex flex-col w-96 h-fit"
-          >
-            <div className="flex items-center justify-between mb-8">
-              <span className="font-bold text-lg">
-                {application.runescapeName}
-              </span>
-              <span className="text-lg text-muted-foreground w-fit">
-                {timeAgo}
-              </span>
-            </div>
-            <div className="overflow-auto flex flex-col gap-4 h-[24rem]">
-              <div className="flex flex-col">
-                <span className="text-muted-foreground mb-1">
-                  What is your OSRS Username?
-                </span>
-                <span className="text-foreground">
-                  {application.runescapeName}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground mb-1">
-                  How did you hear about us?
-                </span>
-                <span className="text-foreground">{application.referral}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground mb-1">
-                  Why do you want to join?
-                </span>
-                <span className="text-foreground">{application.reason}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground mb-1">
-                  What are your in-game goals?
-                </span>
-                <span className="text-foreground">{application.goals}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground mb-1">
-                  Minimum requirements
-                </span>
-                <ClanRequirementsCheck application={application} />
-              </div>
-            </div>
-            {/* Below the minimum requirements, the only option is to reject. */}
-            {application.status === "Pending" && (
-              <div className="w-fit flex items-center gap-2 ml-auto mt-2 h-10">
-                <RejectModal
-                  applicationId={application.id || ""}
-                  rejectAction={rejectApplication}
-                />
-                {application.meetsRequirements !== false && (
-                  <ClanActionButton
-                    applicationId={application.id || ""}
-                    action={inviteApplication}
-                    label="Accept"
-                    pendingLabel="Sending invitation..."
-                  />
+            name={application.runescapeName}
+            date={application.date}
+            footer={
+              <>
+                {/* Below the minimum requirements, the only option is to reject. */}
+                {application.status === "Pending" && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 mt-2 min-h-10">
+                    <RejectModal applicationId={id} rejectAction={rejectApplication} />
+                    {application.meetsRequirements !== false && (
+                      <ClanActionButton
+                        applicationId={id}
+                        action={inviteApplication}
+                        label="Accept"
+                        pendingLabel="Sending invitation..."
+                      />
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* Accepted and sent the invitation; waiting on the in-game invite. */}
-            {application.status === "Invited" && (
-              <div className="flex flex-col items-end gap-1 mt-2">
-                <span className="text-sm text-muted-foreground">
-                  Invitation sent in Discord
-                </span>
-                <div className="w-fit flex items-center gap-2 h-10">
-                  <RejectModal
-                    applicationId={application.id || ""}
-                    rejectAction={rejectApplication}
-                    triggerLabel="Cancel application"
-                    title="Cancel Application"
-                    reasonLabel="Reason for cancelling"
-                    confirmLabel="Confirm Cancellation"
-                    pendingLabel="Cancelling..."
-                  />
-                  <ClanActionButton
-                    applicationId={application.id || ""}
-                    action={acceptApplication}
-                    label="Start trial"
-                    pendingLabel="Starting trial..."
-                  />
-                </div>
-              </div>
-            )}
-
-            {application.status === "Accepted" && (
-              <div className="w-fit ml-auto text-green-500/80 flex items-center gap-1 mt-2 text-sm h-10">
-                <CheckCircle className="size-4" />{" "}
-                {application.verdictDate && (
-                  <span>
-                    Accepted on {formatDateTime(application.verdictDate)}
-                  </span>
-                )}
-              </div>
-            )}
-            {application.status === "Rejected" && (
-              <div className="w-fit ml-auto text-red-500/80 flex flex-col items-end gap-1 mt-2 text-sm">
-                <div className="flex items-center gap-1 h-10">
-                  <XCircle className="size-4" />{" "}
-                  {application.verdictDate && (
-                    <span>
-                      Rejected on {formatDateTime(application.verdictDate)}
+                {/* Accepted and sent the invitation; waiting on the in-game invite. */}
+                {application.status === "Invited" && (
+                  <div className="flex flex-col items-end gap-1 mt-2">
+                    <span className="text-sm text-muted-foreground">
+                      Invitation sent in Discord
                     </span>
-                  )}
-                </div>
-                {application.verdictReason && (
-                  <span className="text-muted-foreground italic">
-                    &ldquo;{application.verdictReason}&rdquo;
-                  </span>
+                    <div className="flex flex-wrap items-center justify-end gap-2 min-h-10">
+                      <RejectModal
+                        applicationId={id}
+                        rejectAction={rejectApplication}
+                        triggerLabel="Cancel application"
+                        title="Cancel Application"
+                        reasonLabel="Reason for cancelling"
+                        confirmLabel="Confirm Cancellation"
+                        pendingLabel="Cancelling..."
+                      />
+                      <ClanActionButton
+                        applicationId={id}
+                        action={acceptApplication}
+                        label="Start trial"
+                        pendingLabel="Starting trial..."
+                      />
+                    </div>
+                  </div>
                 )}
-              </div>
-            )}
-          </Card>
+
+                <Verdict
+                  status={application.status}
+                  date={application.verdictDate}
+                  reason={application.verdictReason}
+                />
+              </>
+            }
+          >
+            <Field label="What is your OSRS Username?">{application.runescapeName}</Field>
+            <Field label="How did you hear about us?">{application.referral}</Field>
+            <Field label="Why do you want to join?">{application.reason}</Field>
+            <Field label="What are your in-game goals?">{application.goals}</Field>
+            <Field label="Minimum requirements">
+              <ClanRequirementsCheck application={application} />
+            </Field>
+          </ApplicationCard>
         );
       })}
-    </ul>
+    </ApplicationGrid>
   );
 }
 
@@ -328,7 +226,7 @@ function ClanRequirementsCheck({
   if (application.meetsRequirements === false) {
     return (
       <span className="text-red-500/80 flex items-center gap-1">
-        <CircleX className="size-4 shrink-0" />
+        <CircleX aria-hidden className="size-4 shrink-0" />
         Not met{levels && `: ${levels}`}
       </span>
     );
@@ -336,14 +234,14 @@ function ClanRequirementsCheck({
   if (application.meetsRequirements === true) {
     return (
       <span className="text-green-500/80 flex items-center gap-1">
-        <CircleCheck className="size-4 shrink-0" />
+        <CircleCheck aria-hidden className="size-4 shrink-0" />
         Met{levels && `: ${levels}`}
       </span>
     );
   }
   return (
     <span className="text-muted-foreground flex items-center gap-1">
-      <Info className="size-4 shrink-0" />
+      <Info aria-hidden className="size-4 shrink-0" />
       Not checked: look the account up on the hiscores
     </span>
   );
@@ -355,147 +253,68 @@ function DiaryApplications({
   diaryApplications: DiaryApplication[];
 }): React.ReactElement {
   return (
-    <ul className="flex items-center flex-wrap gap-8">
+    <ApplicationGrid>
       {diaryApplications.map((application) => {
-        const timeAgo = formatDistanceToNow(application.date || new Date(), {
-          addSuffix: true,
-        });
         const scale = application.shorthand?.replace(/\D/g, "");
-        const img = (
-          <Image
-            src={
-              application.proof && application.proof !== "string"
-                ? application.proof
-                : ""
-            }
-            alt={`${application.shorthand} proof`}
-            fill
-            className="object-contain"
-          />
-        );
         return (
-          <Card
+          <ApplicationCard
             key={application.id}
-            className="border px-4 pt-2 pb-4 rounded-lg flex flex-col w-96 h-fit"
-          >
-            <div className="flex items-center justify-between mb-8">
-              <span className="font-bold text-lg">
-                {application.runescapeName}
-              </span>
-              <span className="text-lg text-muted-foreground w-fit">
-                {timeAgo}
-              </span>
-            </div>
-            <div className="overflow-auto flex flex-col gap-4 h-[24rem]">
-              <div className="flex flex-row items-center gap-4">
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Diary</span>
-                  <span className="text-foreground">
-                    {application.name}{" "}
-                    {getDiaryNameApplicationDetail(application)}
-                  </span>
-                </div>
-                {scale && application.time && (
-                  <div className="flex flex-col">
-                    <span className="text-muted-foreground mb-1">Scale</span>
-                    <span className="text-foreground">
-                      {getScaleDisplay(scale)}
-                    </span>
-                  </div>
+            name={application.runescapeName}
+            date={application.date}
+            footer={
+              <>
+                {application.status === "Pending" && (
+                  <PendingActions
+                    applicationId={application.id || ""}
+                    rejectAction={rejectDiaryApplication}
+                    acceptAction={acceptDiaryApplication}
+                  />
                 )}
-              </div>
-              {application.time && (
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Duration</span>
-                  <span className="text-foreground">{application.time}</span>
-                </div>
-              )}
-              {application.party?.length && application.party?.length > 1 && (
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Party</span>
-                  <span className="text-foreground flex flex-col">
-                    {application.party?.map((member, index) => (
-                      <span
-                        key={`${application.id}-${index}`}
-                        className="capitalize"
-                      >
-                        {member}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )}
-              {application.proof && application.proof !== "string" && (
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Proof</span>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <div className="border rounded-lg relative w-full h-48 hover:cursor-pointer">
-                        {img}
-                      </div>
-                    </DialogTrigger>
-                    <DialogContent className="w-fit h-fit max-w-[90vw] sm:max-w-[90vw]">
-                      <DialogHeader>
-                        <DialogTitle>Diary Proof</DialogTitle>
-                      </DialogHeader>
-                      <div className="relative h-[600px] max-h-[90vh] w-[900px] max-w-[80vw]">
-                        {img}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              )}
-            </div>
-            {application.status === "Pending" && (
-              <div className="w-fit flex items-center gap-2 ml-auto mt-2 h-10">
-                <RejectModal
-                  applicationId={application.id || ""}
-                  rejectAction={rejectDiaryApplication}
+                <Verdict
+                  status={application.status}
+                  date={
+                    application.verdictTimestamp
+                      ? new Date(application.verdictTimestamp)
+                      : null
+                  }
+                  reason={application.verdictReason}
                 />
-                <form
-                  action={acceptDiaryApplication.bind(
-                    null,
-                    application.id || "",
-                  )}
-                >
-                  <AcceptButton />
-                </form>
-              </div>
+              </>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-4">
+              <Field label="Diary">
+                {application.name} {getDiaryNameApplicationDetail(application)}
+              </Field>
+              {scale && application.time && (
+                <Field label="Scale">{getScaleDisplay(scale)}</Field>
+              )}
+            </div>
+            {application.time && <Field label="Duration">{application.time}</Field>}
+            {application.party && application.party.length > 1 && (
+              <Field label="Party">
+                <ul className="flex flex-col">
+                  {application.party.map((member, index) => (
+                    <li key={`${application.id}-${index}`} className="capitalize">
+                      {member}
+                    </li>
+                  ))}
+                </ul>
+              </Field>
             )}
-
-            {application.status === "Accepted" && (
-              <div className="w-fit ml-auto text-green-500/80 flex items-center gap-1 mt-2 text-sm h-10">
-                <CheckCircle className="size-4" />{" "}
-                {application.verdictTimestamp && (
-                  <span>
-                    Accepted on{" "}
-                    {formatDateTime(new Date(application.verdictTimestamp))}
-                  </span>
-                )}
-              </div>
+            {validProof(application.proof) && (
+              <Field label="Proof">
+                <ProofImage
+                  src={application.proof}
+                  alt={`${application.shorthand} proof`}
+                  title="Diary Proof"
+                />
+              </Field>
             )}
-            {application.status === "Rejected" && (
-              <div className="w-fit ml-auto text-red-500/80 flex flex-col items-end gap-1 mt-2 text-sm">
-                <div className="flex items-center gap-1 h-10">
-                  <XCircle className="size-4" />{" "}
-                  {application.verdictTimestamp && (
-                    <span>
-                      Rejected on{" "}
-                      {formatDateTime(new Date(application.verdictTimestamp))}
-                    </span>
-                  )}
-                </div>
-                {application.verdictReason && (
-                  <span className="text-muted-foreground italic">
-                    &ldquo;{application.verdictReason}&rdquo;
-                  </span>
-                )}
-              </div>
-            )}
-          </Card>
+          </ApplicationCard>
         );
       })}
-    </ul>
+    </ApplicationGrid>
   );
 }
 
@@ -506,307 +325,195 @@ async function RaidTierApplications({
 }): Promise<React.ReactElement> {
   const raids = await getRaids();
   return (
-    <ul className="flex items-center flex-wrap gap-8">
+    <ApplicationGrid>
       {applications.map((application) => {
-        const timeAgo = formatDistanceToNow(application.date || new Date(), {
-          addSuffix: true,
-        });
-
         const raid = raids.find((raid) =>
-          raid?.tiers
-            .map((tier) => tier.id)
-            .includes(application.targetRaidTierId || ""),
+          raid?.tiers.some((tier) => tier.id === application.targetRaidTierId),
         );
-
         const tier = raid?.tiers.find(
           (tier) => tier.id === application.targetRaidTierId,
         );
-        const img = (
-          <Image
-            src={
-              application.proof && application.proof !== "string"
-                ? application.proof
-                : ""
-            }
-            alt={`${raid?.raidName} Tier ${tier?.order} proof for ${application.runescapeName}`}
-            fill
-            className="object-contain"
-          />
-        );
         return (
-          <Card
+          <ApplicationCard
             key={application.id}
-            className="border px-4 pt-2 pb-4 rounded-lg flex flex-col w-96 h-fit"
-          >
-            <div className="flex items-center justify-between mb-8">
-              <span className="font-bold text-lg">
-                {application.runescapeName}
-              </span>
-              <span className="text-lg text-muted-foreground w-fit">
-                {timeAgo}
-              </span>
-            </div>
-            <div className="overflow-auto flex flex-col gap-4 h-[24rem]">
-              <div className="flex flex-row items-center gap-8">
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Raid</span>
-                  <span className="text-foreground">{raid?.raidName}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Tier</span>
-                  <span className="text-foreground">{tier?.order}</span>
-                </div>
-              </div>
-              {application.proof && application.proof !== "string" && (
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Proof</span>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <div className="border rounded-lg relative w-full h-48 hover:cursor-pointer">
-                        {img}
-                      </div>
-                    </DialogTrigger>
-                    <DialogContent className="w-fit h-fit max-w-[90vw] sm:max-w-[90vw]">
-                      <DialogHeader>
-                        <DialogTitle>Diary Proof</DialogTitle>
-                      </DialogHeader>
-                      <div className="relative h-[600px] max-h-[90vh] w-[900px] max-w-[80vw]">
-                        {img}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              )}
-            </div>
-            {application.status === "Pending" && (
-              <div className="w-fit flex items-center gap-2 ml-auto mt-2 h-10">
-                <RejectModal
-                  applicationId={application.id || ""}
-                  rejectAction={rejectRaidTierApplication}
+            name={application.runescapeName}
+            date={application.date}
+            footer={
+              <>
+                {application.status === "Pending" && (
+                  <PendingActions
+                    applicationId={application.id || ""}
+                    rejectAction={rejectRaidTierApplication}
+                    acceptAction={acceptRaidTierApplication}
+                  />
+                )}
+                <Verdict
+                  status={application.status}
+                  date={application.verdictDate}
+                  reason={application.verdictReason}
                 />
-                <form
-                  action={acceptRaidTierApplication.bind(
-                    null,
-                    application.id || "",
-                  )}
-                >
-                  <AcceptButton />
-                </form>
-              </div>
+              </>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-8">
+              <Field label="Raid">{raid?.raidName}</Field>
+              <Field label="Tier">{tier?.order}</Field>
+            </div>
+            {validProof(application.proof) && (
+              <Field label="Proof">
+                <ProofImage
+                  src={application.proof}
+                  alt={`${raid?.raidName} Tier ${tier?.order} proof for ${application.runescapeName}`}
+                  title="Raid Tier Proof"
+                />
+              </Field>
             )}
-
-            {application.status === "Accepted" && (
-              <div className="w-fit ml-auto text-green-500/80 flex items-center gap-1 mt-2 text-sm h-10">
-                <CheckCircle className="size-4" />
-                {application.verdictDate && (
-                  <span>
-                    Accepted on {formatDateTime(application.verdictDate)}
-                  </span>
-                )}
-              </div>
-            )}
-            {application.status === "Rejected" && (
-              <div className="w-fit ml-auto text-red-500/80 flex flex-col items-end gap-1 mt-2 text-sm">
-                <div className="flex items-center gap-1 h-10">
-                  <XCircle className="size-4" />
-                  {application.verdictDate && (
-                    <span>Rejected on {formatDateTime(new Date())}</span>
-                  )}
-                </div>
-                {application.verdictReason && (
-                  <span className="text-muted-foreground italic">
-                    &ldquo;{application.verdictReason}&rdquo;
-                  </span>
-                )}
-              </div>
-            )}
-          </Card>
+          </ApplicationCard>
         );
       })}
-    </ul>
+    </ApplicationGrid>
   );
 }
+
 async function RankApplications({
   applications,
 }: {
   applications: RankApplication[];
 }): Promise<React.ReactElement> {
-  const ranks = await getRanks();
+  const [ranks, users] = await Promise.all([
+    getRanks(),
+    Promise.all(applications.map((a) => getUser(a.userId!))),
+  ]);
   return (
-    <ul className="flex items-center flex-wrap gap-8">
-      {applications.map(async (application) => {
-        const timeAgo = formatDistanceToNow(application.date || new Date(), {
-          addSuffix: true,
-        });
-        const newRank = ranks.find(
-          (rank) => rank.rankName === application.rank,
-        )!;
-        const user = await getUser(application.userId!);
+    <ApplicationGrid>
+      {applications.map((application, i) => {
+        const newRank = ranks.find((rank) => rank.rankName === application.rank);
+        const user = users[i];
         const daysInClan = differenceInCalendarDays(
           new Date(),
           user?.joinDate || new Date(),
         );
-        const clanPoints = user?.rankPoints || 0;
-        const proofImages =
-          application.proof?.map((proof, index) => (
-            <Image
-              key={`${application.userId}-${application.rank}-${index}`}
-              src={proof && proof !== "string" ? proof : ""}
-              alt={`Proof image ${index} for ${application.runescapeName}'s ${application.rank} application`}
-              fill
-              className="object-contain"
-            />
-          )) || [];
+        const clanPoints = Math.floor(user?.rankPoints || 0);
+        const proofs = application.proof?.filter(validProof) ?? [];
         return (
-          <Card
+          <ApplicationCard
             key={application.id}
-            className="border px-4 pt-2 pb-4 rounded-lg flex flex-col w-[30rem] h-fit"
+            name={application.runescapeName}
+            date={application.date}
+            footer={
+              <>
+                {application.status === "Pending" && (
+                  <PendingActions
+                    applicationId={application.id || ""}
+                    rejectAction={rejectRankApplication}
+                    acceptAction={acceptRankApplication}
+                  />
+                )}
+                <Verdict
+                  status={application.status}
+                  date={application.verdictDate}
+                  reason={application.verdictReason}
+                />
+              </>
+            }
           >
-            <div className="flex items-center justify-between mb-8">
-              <span className="font-bold text-lg">
-                {application.runescapeName}
-              </span>
-              <span className="text-lg text-muted-foreground w-fit">
-                {timeAgo}
-              </span>
-            </div>
-            <div className="overflow-auto flex flex-col gap-4 h-[24rem]">
-              <div className="flex flex-row items-center gap-8 w-fit mb-4">
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">New Rank</span>
-                  <RankDisplay rank={application.rank} />
-                </div>
-              </div>
-              <div className="flex flex-col mr-4">
+            <Field label="New Rank">
+              <RankDisplay rank={application.rank} />
+            </Field>
+            <div className="flex flex-col gap-2">
+              <div>
                 <span className="text-sm">Requirements</span>
-                <span className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   All requirements for previous ranks must be met as well
-                </span>
-                {newRank?.rankMinimumDays > 0 && (
-                  <Alert className="mt-2">
-                    <Info />
-                    <AlertTitle>Time in Clan</AlertTitle>
-                    <AlertDescription className="text-foreground font-semibold text-base flex justify-between">
-                      {newRank.rankMinimumDays} days
-                    </AlertDescription>
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 h-full w-fit flex items-center text-base font-semibold">
-                      {daysInClan} days
-                      {daysInClan >= newRank.rankMinimumDays ? (
-                        <CircleCheck className="ml-2 text-green-500 font-extrabold size-8" />
-                      ) : (
-                        <CircleX className="ml-2 text-red-500 font-extrabold size-8" />
-                      )}
-                    </div>
-                  </Alert>
-                )}
-                {newRank.rankMinimumPoints > 0 && (
-                  <Alert className="mt-2">
-                    <Info />
-                    <AlertTitle>Clan Points</AlertTitle>
-                    <AlertDescription className="text-foreground font-semibold text-base">
-                      {newRank.rankMinimumPoints.toLocaleString()} points
-                    </AlertDescription>
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 h-full w-fit flex items-center text-base font-semibold">
-                      {Math.floor(clanPoints).toLocaleString()} points
-                      {Math.floor(clanPoints) >= newRank.rankMinimumPoints ? (
-                        <CircleCheck className="ml-2 text-green-500 font-extrabold size-8" />
-                      ) : (
-                        <CircleX className="ml-2 text-red-500 font-extrabold size-8" />
-                      )}
-                    </div>
-                  </Alert>
-                )}
-                {newRank.rankRequirements.length > 0 && (
-                  <Alert className="mt-2">
-                    <Info />
-                    <AlertTitle>Account</AlertTitle>
-                    <AlertDescription className="text-foreground font-semibold text-base">
-                      <ul className="list-inside list-['-_']">
-                        {newRank.rankRequirements.map((requirement) => (
-                          <li key={requirement}>{requirement}</li>
-                        ))}
-                      </ul>
-                    </AlertDescription>
-                  </Alert>
-                )}
+                </p>
               </div>
-              {application.proof && (
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground mb-1">Proof</span>
-                  <Carousel className="relative w-72 h-48 mx-auto px-1 mb-4">
-                    <CarouselContent>
-                      {proofImages.map((img, index) => (
-                        <CarouselItem key={index}>
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <div className="border rounded-lg relative w-full h-48 hover:cursor-pointer">
-                                {img}
-                              </div>
-                            </DialogTrigger>
-                            <DialogContent className="w-fit h-fit max-w-[90vw] sm:max-w-[90vw]">
-                              <DialogHeader>
-                                <DialogTitle>Diary Proof</DialogTitle>
-                              </DialogHeader>
-                              <div className="relative h-[600px] max-h-[90vh] w-[900px] max-w-[80vw]">
-                                {img}
-                              </div>
-                            </DialogContent>
-                          </Dialog>
-                        </CarouselItem>
+              {newRank && newRank.rankMinimumDays > 0 && (
+                <RequirementAlert
+                  title="Time in Clan"
+                  required={`${newRank.rankMinimumDays} days`}
+                  actual={`${daysInClan} days`}
+                  met={daysInClan >= newRank.rankMinimumDays}
+                />
+              )}
+              {newRank && newRank.rankMinimumPoints > 0 && (
+                <RequirementAlert
+                  title="Clan Points"
+                  required={`${newRank.rankMinimumPoints.toLocaleString()} points`}
+                  actual={`${clanPoints.toLocaleString()} points`}
+                  met={clanPoints >= newRank.rankMinimumPoints}
+                />
+              )}
+              {newRank && newRank.rankRequirements.length > 0 && (
+                <Alert>
+                  <Info />
+                  <AlertTitle>Account</AlertTitle>
+                  <AlertDescription className="text-foreground font-semibold text-base">
+                    <ul className="list-inside list-['-_']">
+                      {newRank.rankRequirements.map((requirement) => (
+                        <li key={requirement}>{requirement}</li>
                       ))}
-                    </CarouselContent>
-                    <CarouselPrevious type="button" />
-                    <CarouselNext type="button" />
-                  </Carousel>
-                </div>
+                    </ul>
+                  </AlertDescription>
+                </Alert>
               )}
             </div>
-            {application.status === "Pending" && (
-              <div className="w-fit flex items-center gap-2 ml-auto mt-2 h-10">
-                <RejectModal
-                  applicationId={application.id || ""}
-                  rejectAction={rejectRankApplication}
-                />
-                <form
-                  action={acceptRankApplication.bind(
-                    null,
-                    application.id || "",
-                  )}
-                >
-                  <AcceptButton />
-                </form>
-              </div>
+            {proofs.length > 0 && (
+              <Field label="Proof">
+                <Carousel className="relative w-full max-w-72 mx-auto px-1 mb-4">
+                  <CarouselContent>
+                    {proofs.map((src, index) => (
+                      <CarouselItem key={index}>
+                        <ProofImage
+                          src={src}
+                          alt={`Proof image ${index + 1} for ${application.runescapeName}'s ${application.rank} application`}
+                          title="Rank Proof"
+                        />
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <CarouselPrevious type="button" />
+                  <CarouselNext type="button" />
+                </Carousel>
+              </Field>
             )}
-
-            {application.status === "Accepted" && (
-              <div className="w-fit ml-auto text-green-500/80 flex items-center gap-1 mt-2 text-sm h-10">
-                <CheckCircle className="size-4" />
-                {application.verdictDate && (
-                  <span>
-                    Accepted on {formatDateTime(application.verdictDate)}
-                  </span>
-                )}
-              </div>
-            )}
-            {application.status === "Rejected" && (
-              <div className="w-fit ml-auto text-red-500/80 flex flex-col items-end gap-1 mt-2 text-sm">
-                <div className="flex items-center gap-1 h-10">
-                  <XCircle className="size-4" />
-                  {application.verdictDate && (
-                    <span>Rejected on {formatDateTime(new Date())}</span>
-                  )}
-                </div>
-                {application.verdictReason && (
-                  <span className="text-muted-foreground italic">
-                    &ldquo;{application.verdictReason}&rdquo;
-                  </span>
-                )}
-              </div>
-            )}
-          </Card>
+          </ApplicationCard>
         );
       })}
-    </ul>
+    </ApplicationGrid>
+  );
+}
+
+function RequirementAlert({
+  title,
+  required,
+  actual,
+  met,
+}: {
+  title: string;
+  required: string;
+  actual: string;
+  met: boolean;
+}): React.ReactElement {
+  const Icon = met ? CircleCheck : CircleX;
+  return (
+    <Alert role="note">
+      <Info />
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="min-w-0">
+          <AlertTitle>{title}</AlertTitle>
+          <AlertDescription className="text-foreground font-semibold text-base">
+            {required}
+          </AlertDescription>
+        </div>
+        <div className="flex items-center gap-2 text-base font-semibold shrink-0">
+          {actual}
+          <Icon
+            aria-label={met ? "Met" : "Not met"}
+            className={met ? "text-green-500 size-8" : "text-red-500 size-8"}
+          />
+        </div>
+      </div>
+    </Alert>
   );
 }
 
@@ -815,40 +522,29 @@ function isOpen(status?: string): boolean {
   return status === "Pending" || status === "Invited";
 }
 
-function sortApplications(
-  applications: { status?: string; date?: Date; verdictDate?: Date }[],
-): { status?: string; date?: Date; verdictDate?: Date }[] {
-  const apps = applications.sort((a, b) => {
-    const aIsPending = isOpen(a.status);
-    const bIsPending = isOpen(b.status);
+function countPending(applications: { status?: string }[]): number {
+  return applications.filter((a) => a.status === "Pending").length;
+}
 
-    if (aIsPending && !bIsPending) return -1;
-    if (!aIsPending && bIsPending) return 1;
+type Sortable = { status?: string; date?: Date; verdictDate?: Date | null };
+
+/** Open applications first (oldest first), then decided ones (newest first). */
+function sortApplications<T extends Sortable>(applications: T[]): T[] {
+  const verdict = (a: Sortable) => a.verdictDate?.getTime() ?? 0;
+  return [...applications].sort((a, b) => {
+    const aOpen = isOpen(a.status);
+    const bOpen = isOpen(b.status);
+    if (aOpen !== bOpen) return aOpen ? -1 : 1;
 
     const aDate = a.date?.getTime() ?? 0;
     const bDate = b.date?.getTime() ?? 0;
-
-    if (aIsPending && bIsPending) {
-      if (aDate !== bDate) return aDate - bDate;
-      const aVerdict = a.verdictDate?.getTime() ?? 0;
-      const bVerdict = b.verdictDate?.getTime() ?? 0;
-      return bVerdict - aVerdict;
-    }
-
-    if (aDate !== bDate) return bDate - aDate;
-
-    const aVerdict = a.verdictDate?.getTime() ?? 0;
-    const bVerdict = b.verdictDate?.getTime() ?? 0;
-    return bVerdict - aVerdict;
+    if (aDate !== bDate) return aOpen ? aDate - bDate : bDate - aDate;
+    return verdict(b) - verdict(a);
   });
-
-  return apps;
 }
 
 function getDiaryNameApplicationDetail(application: DiaryApplication): string {
-  if (application.name === "Combat Achievements") {
-    return `(${getCAForShorthand(application.shorthand || "")})`;
-  }
-
-  return "";
+  return application.name === "Combat Achievements"
+    ? `(${getCAForShorthand(application.shorthand || "")})`
+    : "";
 }

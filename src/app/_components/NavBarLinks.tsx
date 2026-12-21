@@ -7,8 +7,6 @@ import {
   User as UserIcon,
   Trophy,
   FileText,
-  Grid3X3,
-  Map,
   CalendarDays,
   Swords,
   Users,
@@ -41,7 +39,8 @@ export default function NavBarLinks({
   const pathname = usePathname();
   const tabs = [
     { href: "/", title: "Home" },
-    { href: `/profile/${user?.discordId}`, title: "Profile" },
+    // Signed-out visitors have no profile; send them to sign in instead of /profile/undefined.
+    { href: user?.discordId ? `/profile/${user.discordId}` : "/login", title: "Profile" },
     { href: "/leaderboards", title: "Leaderboards" },
     { href: "/events", title: "Events" },
   ];
@@ -57,6 +56,12 @@ export default function NavBarLinks({
     tabs.push({ href: "/trials", title: "Trials" });
   }
 
+  // Bottom-bar labels are never truncated: below the width where every full
+  // label fits, the bar shows icons only and keeps each label for screen
+  // readers. Seven admin tabs need more room than four or five.
+  const mobileLabel =
+    tabs.length > 5 ? "sr-only sm:not-sr-only" : "sr-only min-[440px]:not-sr-only";
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/events") {
@@ -68,21 +73,23 @@ export default function NavBarLinks({
   return (
     <>
       {/* Desktop: Horizontal links */}
-      <div className="items-center ml-8 gap-4 hidden md:flex">
+      <nav aria-label="Main" className="items-center ml-4 lg:ml-8 gap-1 lg:gap-4 hidden md:flex">
         {tabs.map((tab) => {
           const active = isActive(tab.href);
           return (
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "p-2 pb-1 text-muted-foreground hover:text-foreground font-bold relative",
+                "p-2 pb-1 rounded-sm text-muted-foreground hover:text-foreground font-bold relative",
                 active && "text-stability-accent hover:text-stability-accent",
               )}
             >
               {tab.title}
               {active && (
                 <span
+                  aria-hidden
                   className="absolute bottom-0 left-2 right-2 h-1 bg-stability rounded-full"
                   style={{ boxShadow: "0 0 8px rgba(165, 45, 42, 0.6)" }}
                 />
@@ -90,14 +97,15 @@ export default function NavBarLinks({
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       {/* Mobile: Bottom tab bar */}
       <nav
+        aria-label="Main"
         className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-background/95 backdrop-blur-lg border-t border-border pb-[env(safe-area-inset-bottom)]"
         style={{ minHeight: "4rem" }}
       >
-        <div className="flex justify-around items-center h-full px-2">
+        <div className="flex justify-around items-center h-full px-1">
           {tabs.map((tab) => {
             const Icon = iconMap[tab.title] || Home;
             const active = isActive(tab.href);
@@ -107,8 +115,8 @@ export default function NavBarLinks({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex-1 max-w-[100px] flex flex-col items-center justify-center gap-1",
-                  "px-2 py-2 rounded-md relative",
+                  "flex-1 min-w-0 min-h-11 max-w-[100px] flex flex-col items-center justify-center gap-1",
+                  "px-1 py-2 rounded-md relative",
                   "transition-all duration-200 ease-out",
                   "active:scale-95",
                   active
@@ -116,12 +124,18 @@ export default function NavBarLinks({
                     : "text-muted-foreground active:bg-accent/50",
                 )}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-semibold tracking-wide uppercase">
+                <Icon aria-hidden className="size-5 shrink-0" />
+                <span
+                  className={cn(
+                    "whitespace-nowrap text-[10px] font-semibold uppercase",
+                    mobileLabel,
+                  )}
+                >
                   {tab.title}
                 </span>
                 {active && (
                   <span
+                    aria-hidden
                     className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-stability rounded-full animate-in slide-in-from-bottom-2 duration-200"
                     style={{ boxShadow: "0 0 8px rgba(165, 45, 42, 0.6)" }}
                   />

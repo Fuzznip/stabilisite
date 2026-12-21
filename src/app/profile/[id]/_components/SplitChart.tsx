@@ -77,7 +77,7 @@ export default function SplitChart({
                     src="/coins.png"
                     alt="coins"
                     className="absolute object-contain"
-                    sizes="100%"
+                    sizes="32px"
                     fill
                   />
                 </div>
@@ -103,7 +103,7 @@ export default function SplitChart({
                       src="/coins.png"
                       alt="coins"
                       className="absolute object-contain"
-                      sizes="100%"
+                      sizes="24px"
                       fill
                     />
                   </div>
@@ -181,7 +181,7 @@ export default function SplitChart({
                                   src="/coins.png"
                                   alt="coins"
                                   className="absolute object-contain"
-                                  sizes="100%"
+                                  sizes="16px"
                                   fill
                                 />
                               </div>

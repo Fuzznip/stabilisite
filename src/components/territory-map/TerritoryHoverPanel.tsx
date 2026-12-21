@@ -69,7 +69,7 @@ export function TerritoryHoverPanel({
 
   // For parent OR challenges, build slots from children.
   // Each slot is { items } — one item = standalone trigger, multiple = grouped grandchildren.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   type TriggerItem = {
     name: string;
     img_path: string | null;
@@ -77,7 +77,7 @@ export function TerritoryHoverPanel({
     value: number | null;
     minPerAction: number | null;
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   function childToItems(c: any): TriggerItem[] {
     if (c.trigger)
       return [
@@ -94,7 +94,7 @@ export function TerritoryHoverPanel({
   }
   const triggerSlots: Array<{ items: TriggerItem[] }> =
     !triggerId && challenge?.children?.length > 0
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ?  
         (challenge.children as any[])
           .map((c) => ({ items: childToItems(c) }))
           .filter((s) => s.items.length > 0)

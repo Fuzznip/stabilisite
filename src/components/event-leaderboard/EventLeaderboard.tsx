@@ -203,7 +203,7 @@ export function EventLeaderboard({
                   className="mb-4 flex items-center gap-2"
                   onClick={() => onSelectTeam(null)}
                 >
-                  <ArrowLeft className="size-4" />
+                  <ArrowLeft aria-hidden className="size-4" />
                   Back to leaderboard
                 </Button>
 
@@ -211,7 +211,7 @@ export function EventLeaderboard({
                   <TeamAvatar team={selected} size={72} />
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center gap-2">
-                      <h3 className="line-clamp-2 break-words text-2xl font-bold">
+                      <h3 className="line-clamp-2 break-words text-xl font-bold sm:text-2xl">
                         {selected.name}
                       </h3>
                     </div>
@@ -271,7 +271,7 @@ export function EventLeaderboard({
                       <TeamAvatar team={team} size={56} />
 
                       <div className="min-w-0 flex-1">
-                        <div className="line-clamp-2 break-words text-2xl font-semibold leading-tight">
+                        <div className="line-clamp-2 break-words text-lg font-semibold leading-tight sm:text-2xl">
                           {team.name}
                         </div>
                         {team.subtitle && (
@@ -296,7 +296,7 @@ export function EventLeaderboard({
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <div className="text-2xl font-bold tabular-nums">
+                        <div className="text-lg font-bold tabular-nums sm:text-2xl">
                           {team.points}
                         </div>
                         <div className="text-xs text-muted-foreground">

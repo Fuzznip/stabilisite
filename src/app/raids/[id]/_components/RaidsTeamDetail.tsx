@@ -39,11 +39,11 @@ export function RaidsTeamDetail({
         <table className="w-full text-sm tabular-nums">
           <thead>
             <tr className="text-right text-xs text-muted-foreground">
-              <th className="py-1 text-left font-medium">Raid</th>
-              <th className="py-1 font-medium">Clears</th>
-              <th className="py-1 font-medium">Purples</th>
-              <th className="py-1 font-medium">Bonus</th>
-              <th className="py-1 font-medium">Pts</th>
+              <th scope="col" className="py-1 text-left font-medium">Raid</th>
+              <th scope="col" className="py-1 font-medium">Clears</th>
+              <th scope="col" className="py-1 font-medium">Purples</th>
+              <th scope="col" className="py-1 font-medium">Bonus</th>
+              <th scope="col" className="py-1 font-medium">Pts</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">

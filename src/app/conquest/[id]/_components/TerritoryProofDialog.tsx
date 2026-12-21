@@ -74,16 +74,15 @@ export function TerritoryProofDialog({
 
   const dialogOpen = isControlled ? controlledOpen! : internalOpen;
 
-  useEffect(() => {
-    if (dialogOpen) setEnabled(true);
-  }, [dialogOpen]);
+  // Fetch proofs on first open and keep them afterwards. Adjusting state while
+  // rendering (rather than in an effect) avoids an extra render pass.
+  if (dialogOpen && !enabled) setEnabled(true);
 
   function handleOpenChange(v: boolean) {
     if (isControlled) {
       controlledOnOpenChange?.(v);
     } else {
       setInternalOpen(v);
-      if (v) setEnabled(true);
     }
   }
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -245,8 +244,8 @@ export function TerritoryProofDialog({
                   <table className="w-full">
                     <thead>
                       <tr className="text-xs uppercase tracking-wider text-muted-foreground border-b border-foreground/10">
-                        <th className="py-2 text-left font-medium">Player</th>
-                        <th className="py-2 text-right font-medium">
+                        <th scope="col" className="py-2 text-left font-medium">Player</th>
+                        <th scope="col" className="py-2 text-right font-medium">
                           Completions
                         </th>
                       </tr>
@@ -305,7 +304,7 @@ export function TerritoryProofDialog({
                     sizes="(max-width: 1400px) 95vw, 1400px"
                     unoptimized
                     className="object-contain transition-transform duration-300 group-hover:scale-[1.01]"
-                    priority
+                    loading="eager"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
                   <div className="absolute bottom-4 right-4 px-4 py-2 bg-black/70 text-white text-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-sm">
@@ -414,7 +413,7 @@ export function TerritoryProofDialog({
               sizes="95vw"
               unoptimized
               className="object-contain"
-              priority
+              loading="eager"
             />
           </div>
 

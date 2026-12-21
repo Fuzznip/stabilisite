@@ -139,7 +139,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 /** Accounts waiting for an owner: name, rank, and the picker that links them. */
 function UnlinkedTable({ accounts, members }: { accounts: ClanAccount[]; members: MemberOption[] }) {
   return (
-    <Table>
+    <Table label="Unlinked accounts">
       <TableHeader>
         <TableRow>
           <TableHead>Account</TableHead>
@@ -228,13 +228,15 @@ function Everyone({ accounts, members }: { accounts: ClanAccount[]; members: Mem
       {shown.length === 0 ? (
         <Empty>Nobody in the clan matches that.</Empty>
       ) : (
-        <Table>
+        <Table label="Clan roster">
           <TableHeader>
             <TableRow>
               <TableHead>Account</TableHead>
               <TableHead>In-game rank</TableHead>
               <TableHead>Owner</TableHead>
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -298,7 +300,7 @@ export function RosterDashboard({
       </p>
 
       <Tabs defaultValue="alts">
-        <TabsList className="py-1 h-auto mb-4 flex flex-wrap items-center gap-2 w-fit">
+        <TabsList className="py-1 mb-4 gap-2">
           <TabsTrigger value="alts">
             Alts without an owner <Count value={unlinkedAlts.length} />
           </TabsTrigger>
@@ -390,7 +392,7 @@ export function RosterDashboard({
               {events.length === 0 ? (
                 <Empty>Nothing has changed since the roster was first pulled.</Empty>
               ) : (
-                <Table>
+                <Table label="Recent roster changes">
                   <TableBody>
                     {events.map((event) => (
                       <EventRow key={event.id} event={event} />

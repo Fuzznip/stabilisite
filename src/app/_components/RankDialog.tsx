@@ -122,7 +122,7 @@ export function RankDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mb-24 w-[30rem] sm:w-1/2 max-w-full lg:max-w-2xl sm:max-h-4/5 overflow-auto">
+      <DialogContent className="w-[30rem] sm:w-1/2 lg:max-w-2xl max-h-[calc(100dvh-2rem)] sm:max-h-4/5 overflow-y-auto">
         <DialogHeader className="mb-2 text-left">
           <DialogTitle className="text-xl">Submit Rank Application</DialogTitle>
           <DialogDescription className="text-base">

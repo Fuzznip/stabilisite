@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ChartLine, ScrollText, Users } from "lucide-react";
 import {
@@ -16,13 +17,18 @@ import type {
 } from "@/lib/types/v2";
 import { FeaturedBounty } from "./FeaturedBounty";
 import { PointsBar, PointsLegend } from "./PointsBar";
-import { PointsOverTimeDialog } from "./PointsOverTimeDialog";
 import { RaidPanel } from "./RaidPanel";
 import { RaidsActivity } from "./RaidsActivity";
 import { RaidsTeamDetail } from "./RaidsTeamDetail";
 import { RULES_IMAGES, RulesDialog } from "./RulesDialog";
 import { TopPlayersDialog } from "./TopPlayersDialog";
 import { RAID_ORDER, useRaidsBounties, useRaidsStandings } from "./raids";
+
+// recharts is heavy and only needed once someone opens the graph.
+const PointsOverTimeDialog = dynamic(
+  () => import("./PointsOverTimeDialog").then((m) => m.PointsOverTimeDialog),
+  { ssr: false },
+);
 
 // One client per page module, as every other event page does.
 const queryClient = new QueryClient();
@@ -58,6 +64,9 @@ function RaidsBoardInner({
   const [playersOpen, setPlayersOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [graphOpen, setGraphOpen] = useState(false);
+  // Mount the graph on first open, then keep it so it can animate closed.
+  const [graphMounted, setGraphMounted] = useState(false);
+  if (graphOpen && !graphMounted) setGraphMounted(true);
 
   const teams: LeaderboardTeam[] = useMemo(
     () =>
@@ -172,13 +181,15 @@ function RaidsBoardInner({
 
       <RulesDialog eventId={eventId} open={rulesOpen} onOpenChange={setRulesOpen} />
 
-      <PointsOverTimeDialog
-        eventId={eventId}
-        open={graphOpen}
-        onOpenChange={setGraphOpen}
-        teams={standings.standings}
-        startsAt={config.windows[0]?.starts_at ?? null}
-      />
+      {graphMounted && (
+        <PointsOverTimeDialog
+          eventId={eventId}
+          open={graphOpen}
+          onOpenChange={setGraphOpen}
+          teams={standings.standings}
+          startsAt={config.windows[0]?.starts_at ?? null}
+        />
+      )}
     </div>
   );
 }

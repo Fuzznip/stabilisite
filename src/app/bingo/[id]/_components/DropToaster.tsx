@@ -52,9 +52,10 @@ export default function DropToaster({
           <div className="relative flex w-full items-center gap-4 rounded-md border bg-background p-4 shadow-lg">
             <button
               onClick={() => toast.dismiss(id)}
-              className="absolute top-4 right-2 text-muted-foreground hover:text-foreground"
+              aria-label="Dismiss"
+              className="absolute top-4 right-2 touch-target text-muted-foreground hover:text-foreground"
             >
-              <X className="h-6 w-6" />
+              <X aria-hidden className="size-6" />
             </button>
 
             <div className="flex flex-col w-full gap-6">
@@ -177,6 +178,7 @@ function RefreshButton({ toastId }: { toastId: string | number }) {
       disabled={isLoading}
       className="text-card-foreground hover:text-foreground bg-card p-2"
       size="icon"
+      aria-label="Refresh recent drops"
     >
       <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
     </Button>

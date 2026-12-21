@@ -3,5 +3,5 @@ export default function Layout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <main className="pb-12">{children}</main>;
+  return <div className="pb-12">{children}</div>;
 }
