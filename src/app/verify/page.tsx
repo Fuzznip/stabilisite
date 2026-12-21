@@ -1,6 +1,8 @@
 import { auth, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
-import Verification from "./Verification";
+import { redirect } from "next/navigation";
+import { verificationStatus } from "./actions";
+import Turnstile from "./Turnstile";
 
 export default async function VerifyPage() {
   const user = (await auth())?.user;
@@ -8,12 +10,25 @@ export default async function VerifyPage() {
   const siteKey = process.env.TURNSTILE_SITE_KEY?.trim() ||
     (process.env.VERCEL_ENV === "production" ? "0x4AAAAAAG69sG2zGnjswbMs" : undefined);
   const guild = process.env.STABILITY_GUILD_ID;
+  const state = user?.id ? await verificationStatus() : null;
+  if (state?.checked) redirect("/verify/join");
+  const verified = state?.status === "verified";
+  const waiting = state?.status === "waiting";
   return (
     <section className="mx-auto mt-8 w-full max-w-md space-y-5 rounded-xl border bg-card p-5 shadow-lg sm:p-8">
-      <h1 className="text-2xl font-bold">Join the Stability Discord</h1>
-      {!siteKey || !guild ? (
-        <p>Verification is temporarily unavailable. Please try again later.</p>
-      ) : !user?.id || !user.inStabilityDiscord ? (
+      <h1 className="text-2xl font-bold">{verified ? "You’re already verified!" :
+        waiting ? "Waiting for your friend" : "Join the Stability Discord"}</h1>
+      {user?.id && <p className="text-muted-foreground">Signed in as {user.name}</p>}
+      {verified ? (
+        <p className="text-sm text-muted-foreground">You can close this page now.</p>
+      ) : waiting ? (
+        <>
+          <p>Your referral is pending. You’ll get Guest access once your friend accepts.</p>
+          <Button asChild className="w-full">
+            <a href={`https://discord.com/channels/${guild}/${state?.channel ?? ""}`}>Return to Discord</a>
+          </Button>
+        </>
+      ) : !user?.id || state?.status === "ineligible" ? (
         <form className="space-y-4" action={async () => {
           "use server";
           await signIn("discord", { redirectTo: "/verify" });
@@ -22,11 +37,10 @@ export default async function VerifyPage() {
             "Sign in with the Discord account you used to join the server."}</p>
           <Button className="w-full">Sign in with Discord</Button>
         </form>
+      ) : !siteKey || !guild || state?.status !== "unverified" ? (
+        <p role="alert">{state?.error ?? "Verification is temporarily unavailable. Please try again later."}</p>
       ) : (
-        <>
-          <p className="text-muted-foreground">Signed in as {user.name}</p>
-          <Verification uid={user.id} siteKey={siteKey} guild={guild} />
-        </>
+        <Turnstile uid={user.id} siteKey={siteKey} />
       )}
     </section>
   );
