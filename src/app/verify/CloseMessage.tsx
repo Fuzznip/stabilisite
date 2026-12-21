@@ -1,3 +1,3 @@
 export default function CloseMessage() {
-  return <p className="text-sm text-muted-foreground">OK, you can close this page now.</p>;
+  return <p className="text-sm text-muted-foreground">You’re done here. You can close this window now.</p>;
 }
