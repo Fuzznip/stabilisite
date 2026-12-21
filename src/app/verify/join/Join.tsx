@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { finish, searchInviters, type Inviter } from "../actions";
+import CloseMessage from "../CloseMessage";
 
 function InviterPicker({ onSelect }: { onSelect: (member: Inviter) => void }) {
   const [query, setQuery] = useState("");
@@ -51,7 +52,7 @@ function InviterPicker({ onSelect }: { onSelect: (member: Inviter) => void }) {
   </>;
 }
 
-export default function Join({ guild }: { guild: string }) {
+export default function Join() {
   const [path, setPath] = useState<"applicant" | "guest" | null>(null);
   const [friend, setFriend] = useState<Inviter | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,9 +67,7 @@ export default function Join({ guild }: { guild: string }) {
         : "You now have Applicant access."}</p>
       {!waiting && result.total && result.minimum && result.total < result.minimum &&
         <p>The clan requires {result.minimum} total level to join. Your total is {result.total}.</p>}
-      <Button asChild className="w-full">
-        <a href={`https://discord.com/channels/${guild}/${result.channel ?? ""}`}>Return to Discord</a>
-      </Button>
+      <CloseMessage />
     </>;
   }
 
