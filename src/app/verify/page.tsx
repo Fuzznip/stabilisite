@@ -2,6 +2,7 @@ import { auth, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { redirect } from "next/navigation";
 import { verificationStatus } from "./actions";
+import CloseMessage from "./CloseMessage";
 import Turnstile from "./Turnstile";
 
 export default async function VerifyPage() {
@@ -19,14 +20,10 @@ export default async function VerifyPage() {
       <h1 className="text-2xl font-bold">{verified ? "You’re already verified!" :
         waiting ? "Waiting for your friend" : "Join the Stability Discord"}</h1>
       {user?.id && <p className="text-muted-foreground">Signed in as {user.name}</p>}
-      {verified ? (
-        <p className="text-sm text-muted-foreground">You can close this page now.</p>
-      ) : waiting ? (
+      {verified || waiting ? (
         <>
-          <p>Your referral is pending. You’ll get Guest access once your friend accepts.</p>
-          <Button asChild className="w-full">
-            <a href={`https://discord.com/channels/${guild}/${state?.channel ?? ""}`}>Return to Discord</a>
-          </Button>
+          {waiting && <p>Your referral is pending. You’ll get Guest access once your friend accepts.</p>}
+          <CloseMessage />
         </>
       ) : !user?.id || state?.status === "ineligible" ? (
         <form className="space-y-4" action={async () => {

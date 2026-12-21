@@ -15,7 +15,6 @@ type Result = {
   status?: "verified" | "waiting" | "unverified" | "ineligible";
   checked?: boolean;
   members?: Inviter[];
-  channel?: string;
 };
 
 async function submit(path: string, fields: object): Promise<Result> {
