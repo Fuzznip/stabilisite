@@ -2,20 +2,25 @@
 
 import { auth } from "@/auth";
 import { apiFetch } from "@/lib/api";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+
+export type Inviter = { id: string; name: string; display: string };
+const cookieName = "discord-join-attempt";
 
 type Result = {
   error?: string;
   attempt?: number;
   total?: number;
   minimum?: number;
-  status?: "verified" | "waiting";
+  status?: "verified" | "waiting" | "unverified" | "ineligible";
+  checked?: boolean;
+  members?: Inviter[];
   channel?: string;
 };
 
 async function submit(path: string, fields: object): Promise<Result> {
   const user = (await auth())?.user;
-  if (!user?.id || !user.inStabilityDiscord)
+  if (!user?.id)
     return { error: "Please sign in again with the account that joined Stability." };
   try {
     const response = await apiFetch(path, {
@@ -31,13 +36,31 @@ async function submit(path: string, fields: object): Promise<Result> {
   return { error: "Verification is unavailable. Please try again later." };
 }
 
-export async function check(rsn: string, token: string) {
+async function currentAttempt() {
+  return Number((await cookies()).get(cookieName)?.value) || undefined;
+}
+
+export async function verificationStatus() {
+  return submit("/verification/status", { attempt: await currentAttempt() });
+}
+
+export async function check(token: string) {
   const ip = process.env.VERCEL
     ? (await headers()).get("x-vercel-forwarded-for")?.split(",")[0].trim()
     : undefined;
-  return submit("/verification", { rsn, token, ip });
+  const result = await submit("/verification", { token, ip });
+  if (!result.attempt) return { error: result.error ?? "Verification failed. Please try again." };
+  (await cookies()).set(cookieName, String(result.attempt), {
+    path: "/verify", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600,
+  });
+  return { error: null };
 }
 
-export async function finish(attempt: number, source: string, referrer: string) {
-  return submit("/verification/finish", { attempt, source, referrer });
+export async function searchInviters(query: string) {
+  return submit("/verification/inviters", { attempt: await currentAttempt(), query });
+}
+
+export async function finish(path: "guest" | "applicant", value: string) {
+  const fields = path === "guest" ? { source: "Friend", friend_id: value } : { source: "Applicant", rsn: value };
+  return submit("/verification/finish", { attempt: await currentAttempt(), ...fields });
 }
