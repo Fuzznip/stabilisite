@@ -105,7 +105,7 @@ export function SplitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mb-24 w-[40rem] sm:max-h-4/5 overflow-auto">
+      <DialogContent className="w-[40rem] max-h-[calc(100dvh-2rem)] sm:max-h-4/5 overflow-y-auto">
         <DialogHeader className="mb-2 flex flex-col gap-1 text-left">
           <DialogTitle className="text-xl mb-0">Submit Split</DialogTitle>
           <DialogDescription className="text-base">
@@ -156,7 +156,7 @@ export function SplitDialog({
                         {...form.register("price", {
                           valueAsNumber: true,
                         })}
-                        className="w-64 dark:bg-input/30"
+                        className="w-full max-w-64 dark:bg-input/30"
                       />
                       <div
                         className={cn(
@@ -196,7 +196,7 @@ export function SplitDialog({
                       {...form.register("teamSize", {
                         valueAsNumber: true,
                       })}
-                      className="w-64 dark:bg-input/30"
+                      className="w-full max-w-64 dark:bg-input/30"
                     />
                   </FormControl>
                   <FormMessage />

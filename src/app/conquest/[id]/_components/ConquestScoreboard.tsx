@@ -341,7 +341,7 @@ function TeamDetail({
           {breakdown.length > 0 && (
             <CollapsibleTrigger asChild>
               <button
-                className="shrink-0 grid place-items-center size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="relative touch-target shrink-0 grid place-items-center size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors cursor-pointer"
                 aria-label={
                   breakdownOpen ? "Hide point breakdown" : "Show point breakdown"
                 }

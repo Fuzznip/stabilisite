@@ -247,3 +247,44 @@
     margin-right: 0 !important;
   }
 }
+
+@layer base {
+  /* Long words and player names wrap instead of pushing the page wider. */
+  body {
+    overflow-wrap: break-word;
+  }
+  a,
+  code {
+    overflow-wrap: anywhere;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  /* Keep focused elements clear of the fixed mobile tab bar (WCAG 2.4.11).
+     The bar is 4rem tall plus the safe-area inset and is hidden from md up. */
+  @media (max-width: 767.98px) {
+    html {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + 0.5rem);
+    }
+  }
+}
+
+/* Grow a small control's hit area to 44x44px on touch screens without
+   changing how it looks. The element must be positioned (relative/absolute).
+   The overflow is only as much as is missing, so neighbours don't overlap. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}

@@ -116,7 +116,7 @@ export function DiaryDialog({
     .filter((diary) => !!diary);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mb-24 w-[40rem] h-fit overflow-auto items-start flex-col">
+      <DialogContent className="w-[40rem] h-fit max-h-[calc(100dvh-2rem)] overflow-y-auto items-start flex-col">
         <DialogHeader className="mb-2 flex flex-col gap-1 text-left">
           <DialogTitle className="text-xl mb-0">Submit Diary Entry</DialogTitle>
           <DialogDescription className="text-base">
@@ -124,7 +124,7 @@ export function DiaryDialog({
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="speedRun" className="h-[32rem] flex flex-col">
-          <TabsList className="py-1 h-auto mb-4 w-full">
+          <TabsList className="py-1 mb-4 w-full">
             <TabsTrigger
               value="speedRun"
               className="flex items-center text-base w-1/2"
@@ -306,7 +306,7 @@ function SpeedRunForm({
                         field.onChange(val);
                       }}
                     >
-                      <SelectTrigger className="w-72">
+                      <SelectTrigger className="w-full sm:w-72">
                         <SelectValue placeholder="Select a diary" />
                       </SelectTrigger>
                       <SelectContent>
@@ -494,7 +494,7 @@ function SpeedRunForm({
                         e.key === "Enter" &&
                         (e.preventDefault(), handleTeamAdd())
                       }
-                      className="w-64 dark:bg-input/30"
+                      className="w-full max-w-64 dark:bg-input/30"
                       placeholder="Add team member"
                     />
                     <Button
@@ -648,7 +648,7 @@ function AchievementForm({
                         field.onChange(val);
                       }}
                     >
-                      <SelectTrigger className="w-72">
+                      <SelectTrigger className="w-full sm:w-72">
                         <SelectValue placeholder="Select a diary" />
                       </SelectTrigger>
                       <SelectContent>
@@ -808,7 +808,7 @@ function ProofField({ onFileSelect }: { onFileSelect: (file: File) => void }) {
                 alt="Preview"
                 fill
                 className="object-contain"
-                sizes="100%"
+                sizes="(min-width: 640px) 512px, 100vw"
               />
             </CardContent>
           ) : (

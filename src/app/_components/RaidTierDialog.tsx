@@ -121,7 +121,7 @@ export function RaidTierDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mb-24 w-[30rem] max-w-full sm:max-h-4/5 overflow-auto">
+      <DialogContent className="w-[30rem] max-h-[calc(100dvh-2rem)] sm:max-h-4/5 overflow-y-auto">
         <DialogHeader className="mb-2 text-left">
           <DialogTitle className="text-xl">
             Submit Raid Tier Application

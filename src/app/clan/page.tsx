@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
+import { NotAuthorized } from "@/components/NotAuthorized";
 import { getClanDashboard } from "@/lib/fetch/getClanRoster";
 import getUsers from "@/lib/fetch/getUsers";
 import { RosterDashboard, SyncButton, type MemberOption } from "./_components/RosterDashboard";
@@ -12,13 +13,7 @@ import { RosterDashboard, SyncButton, type MemberOption } from "./_components/Ro
 export default async function ClanPage(): Promise<React.ReactElement> {
   const user = await getAuthUser();
   if (!user?.isAdmin) {
-    return (
-      <Alert className="w-1/2 mx-auto bg-muted">
-        <TriangleAlert className="size-4" />
-        <AlertTitle>Page not found</AlertTitle>
-        <AlertDescription>What are you trying to do?</AlertDescription>
-      </Alert>
-    );
+    return <NotAuthorized />;
   }
 
   const [dashboard, users] = await Promise.all([getClanDashboard(), getUsers()]);

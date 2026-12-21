@@ -89,7 +89,7 @@ function TerritoryDetailRow({
     minPerAction: number | null;
     countPerAction: number | null;
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   function childToItems(c: any): TriggerItem[] {
     if (c.trigger)
       return [
@@ -107,7 +107,7 @@ function TerritoryDetailRow({
   }
   const triggerSlots: Array<{ items: TriggerItem[] }> =
     !triggerId && challenge?.children?.length > 0
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ?  
         (challenge.children as any[])
           .map((c) => ({ items: childToItems(c) }))
           .filter((s) => s.items.length > 0)

@@ -45,7 +45,7 @@ type SlotGroup = {
   slots: TriggerSlot[];
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 function buildLeafSlot(
   c: any,
   proofs: TerritoryProofEntry[],
@@ -75,7 +75,7 @@ function buildLeafSlot(
 }
 
 // Recursively collect all leaf slots from a subtree
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 function collectLeaves(
   node: any,
   proofs: TerritoryProofEntry[],
@@ -84,16 +84,16 @@ function collectLeaves(
     const slot = buildLeafSlot(node, proofs);
     return slot ? [slot] : [];
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   if (node.children?.length)
     return (node.children as any[]).flatMap((c) => collectLeaves(c, proofs));
   return [];
 }
 
 function buildGroups(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   challenge: any,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   trigger: any | null,
   teamProgress: TerritoryProgressEntry | undefined,
   proofs: TerritoryProofEntry[],
@@ -121,7 +121,7 @@ function buildGroups(
 
   if (!challenge.children?.length) return [];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const children = challenge.children as any[];
 
   // Type 3 — grouped: children have no trigger but have their own children (pure grouping level)
@@ -154,10 +154,10 @@ function buildGroups(
 interface TerritoryBreakdownDialogProps {
   territoryId: string;
   teamId: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   challenge: any | null;
   // fallback trigger when not embedded in challenge (separately fetched)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   trigger?: any | null;
   teamProgress: TerritoryProgressEntry | undefined;
   children: React.ReactNode;

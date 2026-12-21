@@ -4,12 +4,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function ApplicationCardSkeleton() {
   return (
-    <Card className="border px-4 pt-2 pb-4 rounded-lg flex flex-col w-96 h-fit">
+    <Card className="px-4 pt-2 pb-4 flex flex-col w-full sm:w-96 h-fit">
       <div className="flex items-center justify-between mb-8">
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-6 w-24" />
       </div>
-      <div className="flex flex-col gap-4 h-[24rem]">
+      <div className="flex flex-col gap-4 h-96">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex flex-col">
             <Skeleton className="h-4 w-48 mb-1" />
@@ -27,10 +27,10 @@ function ApplicationCardSkeleton() {
 
 export default function Loading(): React.ReactElement {
   return (
-    <div className="flex flex-col gap-8 mx-auto sm:mx-0">
+    <div className="flex flex-col gap-8 min-w-0">
       <h1 className="text-3xl font-bold">Applications</h1>
       <Tabs defaultValue="clan">
-        <TabsList className="py-1 h-auto mb-4 flex items-center gap-4 w-fit">
+        <TabsList className="py-1 mb-4 gap-2 sm:gap-4">
           <TabsTrigger value="clan" className="flex items-center text-lg">
             <span>Clan</span>
             <Skeleton className="ml-2 h-5 w-6 rounded-full" />
@@ -48,11 +48,11 @@ export default function Loading(): React.ReactElement {
             <Skeleton className="ml-2 h-5 w-6 rounded-full" />
           </TabsTrigger>
         </TabsList>
-        <ul className="flex items-center flex-wrap gap-8">
+        <div className="flex items-start flex-wrap gap-4 sm:gap-8">
           {Array.from({ length: 3 }).map((_, i) => (
             <ApplicationCardSkeleton key={i} />
           ))}
-        </ul>
+        </div>
       </Tabs>
     </div>
   );

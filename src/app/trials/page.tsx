@@ -102,14 +102,16 @@ function Queue({ board }: { board: TrialBoardOverview }) {
         {board.queue.length === 0 ? (
           <p className="text-muted-foreground">No open trials.</p>
         ) : (
-          <Table>
+          <Table label="Open trials">
             <TableHeader>
               <TableRow>
                 <TableHead>Trialist</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Trial Board</TableHead>
                 <TableHead>Time left</TableHead>
-                <TableHead />
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -187,7 +189,7 @@ function Issues({ board }: { board: TrialBoardOverview }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table label="Messages that didn't send">
           <TableBody>
             {issues.map((issue) => (
               <TableRow key={issue.id}>
@@ -240,7 +242,7 @@ function StaffPanel({ board }: { board: TrialBoardOverview }) {
             <CardTitle>Recently closed</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
+            <Table label="Recently closed trials">
               <TableBody>
                 {staff.closed.map((trial) => (
                   <TableRow key={trial.id}>

@@ -164,18 +164,19 @@ function AttemptsInfo({
           variant="ghost"
           size="icon"
           className="size-6 text-muted-foreground"
+          aria-label="Show attempts"
         >
-          <Info className="size-4" />
+          <Info aria-hidden className="size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-h-72 overflow-auto p-0">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-popover">
             <tr className="text-muted-foreground text-xs text-left">
-              <th className="font-normal px-3 py-2">Time</th>
-              <th className="font-normal px-3 py-2">Date</th>
-              <th className="font-normal px-3 py-2">Team</th>
-              <th className="font-normal px-3 py-2">Proof</th>
+              <th scope="col" className="font-normal px-3 py-2">Time</th>
+              <th scope="col" className="font-normal px-3 py-2">Date</th>
+              <th scope="col" className="font-normal px-3 py-2">Team</th>
+              <th scope="col" className="font-normal px-3 py-2">Proof</th>
             </tr>
           </thead>
           <tbody>

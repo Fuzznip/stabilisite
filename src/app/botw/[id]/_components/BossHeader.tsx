@@ -175,16 +175,16 @@ export function BossHeader({
       onOpenChange={setOpen}
       className="flex flex-col gap-4"
     >
-      <div className="flex items-start gap-5">
+      <div className="flex items-start gap-3 sm:gap-5">
         {single && (
-          <BossImage boss={single} className="size-28 sm:size-36 lg:size-44" />
+          <BossImage boss={single} className="size-20 shrink-0 sm:size-36 lg:size-44" />
         )}
 
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-xs font-bold uppercase tracking-widest text-foreground/65">
             Boss of the Week
           </p>
-          <h1 className="text-4xl font-bold text-foreground">{title}</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-foreground break-words">{title}</h1>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-base text-foreground/70">
@@ -200,9 +200,10 @@ export function BossHeader({
 
           {hasScoring ? (
             <CollapsibleTrigger asChild>
-              <Button variant="outline" size="sm" className="mt-3 self-start">
+              <Button variant="outline" size="sm" className="mt-3 self-start max-w-full">
                 {open ? "Hide point breakdown" : "See point breakdown"}
                 <ChevronDown
+                  aria-hidden
                   className={cn("transition-transform", open && "rotate-180")}
                 />
               </Button>
@@ -216,7 +217,7 @@ export function BossHeader({
       </div>
 
       <CollapsibleContent>
-        <div className="@container/lines flex flex-col gap-5 rounded-xl border border-border bg-card p-5">
+        <div className="@container/lines flex flex-col gap-5 rounded-xl border border-border bg-card p-3 sm:p-5">
           {bosses.map((boss) => (
             <BossScoring
               key={boss.id}

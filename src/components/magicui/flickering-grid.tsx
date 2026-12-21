@@ -125,23 +125,7 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
     let animationFrameId: number;
     let gridParams: ReturnType<typeof setupCanvas>;
 
-    const updateCanvasSize = () => {
-      const newWidth = width || container.clientWidth;
-      const newHeight = height || container.clientHeight;
-      setCanvasSize({ width: newWidth, height: newHeight });
-      gridParams = setupCanvas(canvas, newWidth, newHeight);
-    };
-
-    updateCanvasSize();
-
-    let lastTime = 0;
-    const animate = (time: number) => {
-      if (!isInView) return;
-
-      const deltaTime = (time - lastTime) / 1000;
-      lastTime = time;
-
-      updateSquares(gridParams.squares, deltaTime);
+    const draw = () =>
       drawGrid(
         ctx,
         canvas.width,
@@ -151,7 +135,34 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
         gridParams.squares,
         gridParams.dpr
       );
+
+    const updateCanvasSize = () => {
+      const newWidth = width || container.clientWidth;
+      const newHeight = height || container.clientHeight;
+      setCanvasSize({ width: newWidth, height: newHeight });
+      gridParams = setupCanvas(canvas, newWidth, newHeight);
+      draw();
+    };
+
+    updateCanvasSize();
+
+    // A decorative background doesn't need 60-120fps: redraw at ~20fps to keep
+    // the main thread free (INP), and not at all for reduced-motion users.
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const FRAME_MS = 50;
+    let lastTime = 0;
+    const animate = (time: number) => {
+      if (!isInView) return;
       animationFrameId = requestAnimationFrame(animate);
+      if (time - lastTime < FRAME_MS) return;
+
+      const deltaTime = lastTime ? (time - lastTime) / 1000 : 0;
+      lastTime = time;
+
+      updateSquares(gridParams.squares, deltaTime);
+      draw();
     };
 
     const resizeObserver = new ResizeObserver(() => {
@@ -169,7 +180,7 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
 
     intersectionObserver.observe(canvas);
 
-    if (isInView) {
+    if (isInView && !reduceMotion) {
       animationFrameId = requestAnimationFrame(animate);
     }
 

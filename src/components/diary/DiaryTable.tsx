@@ -132,7 +132,7 @@ export function DiaryTable({
           </div>
         </div>
 
-        <Table>
+        <Table label="Diary attempts">
           {!currentAttempts.length && (
             <TableCaption className="w-full w-max-24 text-lg mt-6 mb-4">
               {`There are no entries submitted for ${currentDiary} (${getScaleDisplay(
@@ -185,8 +185,10 @@ export function DiaryTable({
                       href={attempt.proof || ""}
                       className="w-auto h-auto"
                       target="_blank"
+                      rel="noreferrer"
+                      aria-label="Open proof in a new tab"
                     >
-                      <Camera className="!size-6" />
+                      <Camera aria-hidden className="!size-6" />
                     </Link>
                   </Button>
                 </TableCell>
