@@ -16,7 +16,7 @@ export default async function VerifyPage() {
   if (state?.checked) redirect("/verify/join");
   if (state?.status === "dink" && state.rsn && state.command && state.config && state.expires) return (
     <section className="mx-auto mt-8 w-full max-w-md space-y-5 rounded-xl border bg-card p-5 shadow-lg sm:p-8">
-      <DinkStep check={{ rsn: state.rsn, command: state.command, config: state.config, expires: state.expires }} />
+      <DinkStep check={{ rsn: state.rsn, command: state.command, config: state.config, expires: state.expires, tried: state.tried }} />
     </section>
   );
   const verified = state?.status === "verified";

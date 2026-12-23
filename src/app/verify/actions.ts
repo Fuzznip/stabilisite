@@ -13,6 +13,8 @@ export type DinkCheck = {
   command: string;
   config: Record<string, unknown>;
   expires: string;
+  // Last ::stabverify that didn't verify. match: the code was right but came from another RSN.
+  tried?: { code: string; rsn: string; match: boolean };
 };
 
 type Result = {
