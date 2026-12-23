@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { finish, searchInviters, type Inviter } from "../actions";
 import CloseMessage from "../CloseMessage";
+import DinkStep from "../DinkStep";
 
 function InviterPicker({ onSelect }: { onSelect: (member: Inviter) => void }) {
   const [query, setQuery] = useState("");
@@ -57,6 +58,9 @@ export default function Join() {
   const [friend, setFriend] = useState<Inviter | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Awaited<ReturnType<typeof finish>>>({});
+
+  if (result.status === "dink" && result.rsn && result.command && result.config && result.expires)
+    return <DinkStep check={{ rsn: result.rsn, command: result.command, config: result.config, expires: result.expires }} />;
 
   if (result.status === "waiting" || result.status === "verified") {
     const waiting = result.status === "waiting";

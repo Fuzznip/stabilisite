@@ -7,15 +7,23 @@ import { cookies, headers } from "next/headers";
 export type Inviter = { id: string; name: string; display: string };
 const cookieName = "discord-join-attempt";
 
+// Flagged applicants confirm their RSN from RuneLite through Dink.
+export type DinkCheck = {
+  rsn: string;
+  command: string;
+  config: Record<string, unknown>;
+  expires: string;
+};
+
 type Result = {
   error?: string;
   attempt?: number;
   total?: number;
   minimum?: number;
-  status?: "verified" | "waiting" | "unverified" | "ineligible";
+  status?: "verified" | "waiting" | "unverified" | "ineligible" | "dink";
   checked?: boolean;
   members?: Inviter[];
-};
+} & Partial<DinkCheck>;
 
 async function submit(path: string, fields: object): Promise<Result> {
   const user = (await auth())?.user;
@@ -57,6 +65,10 @@ export async function check(token: string) {
 
 export async function searchInviters(query: string) {
   return submit("/verification/inviters", { attempt: await currentAttempt(), query });
+}
+
+export async function cancelDink() {
+  return submit("/verification/dink/cancel", {});
 }
 
 export async function finish(path: "guest" | "applicant", value: string) {

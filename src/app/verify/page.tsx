@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { redirect } from "next/navigation";
 import { verificationStatus } from "./actions";
 import CloseMessage from "./CloseMessage";
+import DinkStep from "./DinkStep";
 import Turnstile from "./Turnstile";
 
 export default async function VerifyPage() {
@@ -13,6 +14,11 @@ export default async function VerifyPage() {
   const guild = process.env.STABILITY_GUILD_ID;
   const state = user?.id ? await verificationStatus() : null;
   if (state?.checked) redirect("/verify/join");
+  if (state?.status === "dink" && state.rsn && state.command && state.config && state.expires) return (
+    <section className="mx-auto mt-8 w-full max-w-md space-y-5 rounded-xl border bg-card p-5 shadow-lg sm:p-8">
+      <DinkStep check={{ rsn: state.rsn, command: state.command, config: state.config, expires: state.expires }} />
+    </section>
+  );
   const verified = state?.status === "verified";
   const waiting = state?.status === "waiting";
   return (
