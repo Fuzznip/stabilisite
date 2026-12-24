@@ -94,7 +94,7 @@ function Queue({ board }: { board: TrialBoardOverview }) {
         <CardTitle>Open trials</CardTitle>
         <CardDescription>
           {board.is_volunteer
-            ? "Pick one up and the trialist is told in their Discord channel, which you are then added to. Arrange a time there, play, and leave a vouch."
+            ? "Pick one up and the trialist is told in their Discord channel, where you can then write. Arrange a time there, play, and leave a vouch."
             : "The Trial Board picks these up. You give the verdict once vouches are in."}
         </CardDescription>
       </CardHeader>
@@ -277,9 +277,8 @@ function StaffPanel({ board }: { board: TrialBoardOverview }) {
           <p>{staff.members.length > 0 ? names(board.people, staff.members) : "Nobody holds the role yet."}</p>
           <p className="text-sm text-muted-foreground">
             Reminders: a ping here in the board&apos;s Discord channel if nobody picks a trial up
-            within {board.days.unclaimed} days; in the trial channel, a nudge after{" "}
-            {board.days.quiet} quiet days, another if there are no vouches {board.days.vouch} days
-            in, and a last call {board.days.closing} days before the trial ends.{" "}{staff.queued_messages} Discord{" "}
+            within {board.days.unclaimed} days, or if there are no vouches {board.days.vouch} days in; in
+            the trial channel, a nudge after {board.days.quiet} quiet days and a last call {board.days.closing} days before the trial ends.{" "}{staff.queued_messages} Discord{" "}
             {staff.queued_messages === 1 ? "message is" : "messages are"} waiting to be sent.
           </p>
           <div className="flex flex-col gap-2">
