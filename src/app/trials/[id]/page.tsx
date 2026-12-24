@@ -74,9 +74,11 @@ export default async function TrialPage({
           <Fact label="Trial Board">
             {trial.volunteers.length > 0 ? names(people, trial.volunteers) : "Nobody yet"}
           </Fact>
-          <Fact label="Vouches">
-            {trial.vouches.length > 0 ? names(people, trial.vouches) : "None yet"}
-          </Fact>
+          {!viewer.is_applicant && (
+            <Fact label="Vouches">
+              {trial.vouches.length > 0 ? names(people, trial.vouches) : "None yet"}
+            </Fact>
+          )}
           {!viewer.is_applicant && open && (
             <Fact label="Discord channel">
               {!trial.has_channel
@@ -157,7 +159,7 @@ export default async function TrialPage({
       {open && onBoard && !helping && (
         <Panel
           title="Help with this trial"
-          description={`${trialist} is told in their Discord channel that you'll be helping with their trial, and you're added to it. Work out a time together there.`}
+          description={`${trialist} is told in their Discord channel that you'll be helping with their trial, and you can then write in it. Work out a time together there.`}
         >
           <div>
             <ActionButton
@@ -177,7 +179,7 @@ export default async function TrialPage({
           description={
             helping
               ? "Once you've played together, tell staff what you saw."
-              : "Already played with them? You can vouch without picking the trial up first."
+              : "Already played with them? You can vouch without picking the trial up first; the trialist isn't told."
           }
         >
           <VouchForm trialId={trial.id} />
@@ -193,7 +195,7 @@ export default async function TrialPage({
         </Panel>
       )}
 
-      {(viewer.is_staff || onBoard) && (
+      {!viewer.is_applicant && (viewer.is_staff || onBoard) && (
         <Panel
           title="What the board said"
           description="Visible to staff and the Trial Board, never the trialist. Seen something different? Leave your own vouch."
@@ -231,7 +233,7 @@ export default async function TrialPage({
       {open && helping && !vouched && (
         <Panel
           title="Can't do it after all?"
-          description="Stepping back removes you from their channel and lets them know."
+          description="You can still read their channel but no longer write in it, and they're told you've stepped back."
         >
           <div>
             <ActionButton

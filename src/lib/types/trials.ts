@@ -15,7 +15,7 @@ export type Trial = {
   has_channel: boolean;
   /** Discord IDs of board members who said they will help. */
   volunteers: string[];
-  /** Discord IDs of board members who have vouched; notes are for staff and their author. */
+  /** Discord IDs of board members who have vouched. Always empty for the trialist, who is never told. */
   vouches: string[];
   /** Why staff failed the trial, as the trialist was told. */
   reason?: string | null;
@@ -89,7 +89,7 @@ export type Vouch = {
 
 export type TrialDetail = {
   trial: Trial;
-  /** Every vouch for staff; a board member gets only their own; empty for anyone else. */
+  /** Every vouch, for staff and the board; empty for the trialist. */
   vouches: Vouch[];
   people: People;
   paused: boolean;
