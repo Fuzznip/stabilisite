@@ -35,7 +35,7 @@ export type TrialIssue = {
   /** Delivery number. */
   id: number;
   trial: number;
-  /** card, welcome, assigned, left, vouch, staff, nudge, verdict, promoted or archive. */
+  /** card, welcome, assigned, left, vouch, staff, nudge, extended, verdict, promoted or archive. */
   kind: string;
   /** failed: it did not send. uncertain: the bot cannot tell whether it sent. */
   status: "failed" | "uncertain";
@@ -103,6 +103,7 @@ export type TrialAction =
   | "leave"
   | "vouch"
   | "edit_vouch"
+  | "extend"
   | "close"
   | "undo"
   | "pause"
