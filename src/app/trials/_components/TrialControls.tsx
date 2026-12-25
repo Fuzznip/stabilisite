@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -188,6 +189,65 @@ export function MyVouch({
         Edit vouch
       </Button>
     </>
+  );
+}
+
+const DAY = 86400;
+/** The backend's limit, both on one extension and on how far away the new end date may be. */
+const EXTEND_MAX = 60;
+
+/** Staff give an open trial more time. `now` is the server's clock, as the backend counts from it. */
+export function ExtendForm({
+  trialId,
+  deadline,
+  now,
+}: {
+  trialId: number;
+  deadline: number;
+  now: number;
+}) {
+  const { pending, run } = useTrialAction();
+  const [value, setValue] = useState("7");
+  const days = Number(value);
+  // Days count from the end date, or from now once that has passed.
+  const end = Math.max(deadline, now) + days * DAY;
+  const whole = Number.isInteger(days) && days >= 1 && days <= EXTEND_MAX;
+  const valid = whole && end <= now + EXTEND_MAX * DAY;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="extend-days">Extra days</Label>
+        <Input
+          id="extend-days"
+          type="number"
+          min={1}
+          max={EXTEND_MAX}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-describedby="extend-hint"
+          className="w-24"
+        />
+        <span id="extend-hint" className="text-sm text-muted-foreground">
+          {valid ? (
+            <>
+              New end date: <LocalTime at={end} style="date" />
+            </>
+          ) : whole ? (
+            `A trial can't end more than ${EXTEND_MAX} days from now.`
+          ) : (
+            `Choose 1 to ${EXTEND_MAX} days.`
+          )}
+        </span>
+      </div>
+      <Button
+        className="w-fit"
+        variant="outline"
+        disabled={pending || !valid}
+        onClick={() => run("extend", { number: trialId, days }, "Trial extended.")}
+      >
+        Extend trial
+      </Button>
+    </div>
   );
 }
 
