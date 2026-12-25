@@ -168,6 +168,7 @@ const MESSAGE_KINDS: Record<string, string> = {
   vouch: "Vouch for the staff channel",
   staff: "Notice for the staff channel",
   nudge: "Reminder",
+  extended: "New end date for the trialist",
   verdict: "Verdict for the trialist",
   promoted: "Promotion announcement",
   archive: "Saving the transcript and deleting the trial channel",

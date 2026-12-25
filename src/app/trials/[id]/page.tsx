@@ -8,6 +8,7 @@ import { getTrial } from "@/lib/fetch/getTrialBoard";
 import {
   ActionButton,
   CloseForm,
+  ExtendForm,
   LocalTime,
   MyVouch,
   VouchForm,
@@ -218,6 +219,19 @@ export default async function TrialPage({
               </div>
             ))
           )}
+        </Panel>
+      )}
+
+      {viewer.is_staff && open && (
+        <Panel
+          title="Give them more time"
+          description={
+            trial.deadline <= now
+              ? `This trial has reached its end date. Extra days count from today, and ${trialist} is told the new date in Discord.`
+              : `Extra days are added to the current end date, and ${trialist} is told the new date in Discord.`
+          }
+        >
+          <ExtendForm trialId={trial.id} deadline={trial.deadline} now={now} />
         </Panel>
       )}
 
