@@ -3,12 +3,14 @@ import { apiFetch } from "@/lib/api";
 
 export type ActivityCategory = "skills" | "raids" | "bosses" | "activities";
 export type ActivityGain = { metric: string; gain: number };
+export type MemberGains = Record<ActivityCategory, ActivityGain[]>;
+export type ComparisonMode = "month" | "quarter" | "year" | "annual" | "ytd";
 type ActivityWindow = {
-  active_accounts: number | null;
-  observed_accounts: number;
-  covered_accounts: number;
-  activity: Record<ActivityCategory, (ActivityGain & { accounts: number })[]>;
-  members: { rsn: string; gains: Record<ActivityCategory, ActivityGain[]> }[];
+  active_members: number | null;
+  observed_members: number;
+  covered_members: number;
+  activity: Record<ActivityCategory, (ActivityGain & { members: number })[]>;
+  members: { member_id: string; rsn: string; gains: MemberGains }[];
 };
 
 export type ActivityTrendPoint = {
@@ -17,22 +19,56 @@ export type ActivityTrendPoint = {
   active_30: number | null;
 };
 
+export type CalendarPeriod = {
+  label: string;
+  start: string;
+  end: string;
+  complete: boolean;
+  linked_members: number;
+  observed_members: number;
+  active_members: number | null;
+  retention: { retained: number; eligible: number } | null;
+  unlinked_accounts: number | null;
+  categories: Record<ActivityCategory, number | null>;
+};
+
+export type MemberStatus = "stayed" | "joined" | "returned" | "other" | "cooled_off" | "quiet" | "limited";
+export type ActivityComparison = {
+  current: CalendarPeriod;
+  prior: CalendarPeriod;
+  history_started: string | null;
+  movement: Record<Exclude<MemberStatus, "quiet" | "limited">, number>;
+  active_months: [number, number, number] | null;
+  new_member_activation: { activated: number; eligible: number } | null;
+  members: {
+    member_id: string;
+    rsn: string;
+    status: MemberStatus;
+    weeks: number | null;
+    last_gain_at: string | null;
+    gains: MemberGains;
+  }[];
+};
+
 type ClanActivity = {
   latest: {
     date: string;
     collected_at: string;
     roster_count: number;
+    linked_members: number;
+    unlinked_accounts: number;
     fresh_snapshots: number;
     windows: Record<"7" | "30", ActivityWindow>;
   } | null;
   history: ActivityTrendPoint[];
+  comparison: ActivityComparison;
 };
 
-export async function getClanActivity(discordId: string): Promise<ClanActivity | null> {
+export async function getClanActivity(discordId: string, mode: ComparisonMode): Promise<ClanActivity | null> {
   const secret = process.env.CLAN_ACTIVITY_API_KEY;
   if (!secret) return null;
   try {
-    const response = await apiFetch("/clan/activity", {
+    const response = await apiFetch(`/clan/activity?compare=${mode}`, {
       cache: "no-store",
       headers: { "X-Clan-Activity-Key": secret, "X-Staff-Discord-Id": discordId },
     });

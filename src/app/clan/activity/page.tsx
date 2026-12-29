@@ -6,7 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
-import { getClanActivity, type ActivityCategory, type ActivityGain } from "@/lib/fetch/getClanActivity";
+import { getClanActivity } from "@/lib/fetch/getClanActivity";
+import { categories, formatGain, metricLabel } from "./activityLabels";
+import { EngagementComparison, parseComparisonMode } from "./EngagementComparison";
 import { ActivityTrend } from "./ActivityTrend";
 
 export const dynamic = "force-dynamic";
@@ -15,37 +17,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const categories: { key: ActivityCategory; label: string; unit: string }[] = [
-  { key: "skills", label: "Skilling", unit: "XP" },
-  { key: "raids", label: "Raids", unit: "KC" },
-  { key: "bosses", label: "Bossing", unit: "KC" },
-  { key: "activities", label: "Clues and other activities", unit: "score" },
-];
-const number = new Intl.NumberFormat("en-US");
 const dateTime = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "UTC",
 });
 
-function metricLabel(metric: string) {
-  return metric.replaceAll("_", " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-}
-
-function formatGain(gain: ActivityGain, unit: string) {
-  return `+${number.format(gain.gain)} ${unit}`;
-}
-
 export default async function ClanActivityPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string | string[] }>;
+  searchParams: Promise<{ days?: string | string[]; compare?: string | string[] }>;
 }) {
   const user = await getAuthUser();
   if (!user?.isAdmin || !user.discordId) return <NotAuthorized />;
 
-  const days = (await searchParams).days === "30" ? "30" : "7";
-  const activity = await getClanActivity(user.discordId);
+  const params = await searchParams;
+  const days = params.days === "30" ? "30" : "7";
+  const mode = parseComparisonMode(params.compare);
+  const activity = await getClanActivity(user.discordId, mode);
   const latest = activity?.latest;
   const window = latest?.windows[days];
   const now = new Date();
@@ -59,10 +48,12 @@ export default async function ClanActivityPage({
         </Button>
         <h1 className="text-3xl font-bold">Clan activity</h1>
         <p className="max-w-3xl text-muted-foreground">
-          See how many roster accounts gained XP, kill count, or activity score between Wise Old Man
-          snapshots. Each main and alt counts as an account. The figures measure recorded progress.
+          See how many members recorded XP, kill count, or activity score gains in Wise Old Man.
+          Linked mains and alts count once per member.
         </p>
       </header>
+
+      {activity && <EngagementComparison comparison={activity.comparison} mode={mode} days={days} />}
 
       {!activity ? (
         <Alert>
@@ -91,11 +82,11 @@ export default async function ClanActivityPage({
               return (
                 <Card key={period}>
                   <CardHeader>
-                    <CardTitle>{period}-day active accounts</CardTitle>
-                    <p className="text-3xl font-semibold tabular-nums">{summary.active_accounts ?? "—"}</p>
+                    <CardTitle>{period}-day active members</CardTitle>
+                    <p className="text-3xl font-semibold tabular-nums">{summary.active_members ?? "—"}</p>
                     <CardDescription>
-                      {summary.observed_accounts} of {latest.roster_count} accounts had comparable snapshots.
-                      {" "}{summary.covered_accounts} had data near both ends of the window.
+                      {summary.observed_members} of {latest.linked_members} linked members had comparable snapshots.
+                      {" "}{summary.covered_members} had data near both ends of the window.
                     </CardDescription>
                   </CardHeader>
                 </Card>
@@ -108,6 +99,7 @@ export default async function ClanActivityPage({
                 <CardDescription>
                   Updated by Wise Old Man in the 36 hours before the refresh.
                   {" "}Collected {dateTime.format(new Date(latest.collected_at))} UTC.
+                  {" "}{latest.unlinked_accounts} roster accounts lack a member link.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -115,7 +107,7 @@ export default async function ClanActivityPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Active accounts over time</CardTitle>
+              <CardTitle>Active members over time</CardTitle>
               <CardDescription>
                 Daily 7- and 30-day counts. Gaps indicate dates with insufficient data or a missed refresh.
               </CardDescription>
@@ -128,13 +120,13 @@ export default async function ClanActivityPage({
           <section aria-labelledby="activity-breakdown" className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 id="activity-breakdown" className="text-xl font-semibold">What members are doing</h2>
-                <p className="text-sm text-muted-foreground">Ranked by accounts with gains in the selected period.</p>
+                <h2 id="activity-breakdown" className="text-xl font-semibold">Recent activity</h2>
+                <p className="text-sm text-muted-foreground">Ranked by members with gains in the selected period.</p>
               </div>
               <nav aria-label="Activity period" className="flex gap-2">
                 {(["7", "30"] as const).map((period) => (
                   <Button key={period} asChild variant={days === period ? "default" : "outline"} size="sm">
-                    <Link href={`/clan/activity?days=${period}#activity-breakdown`} aria-current={days === period ? "page" : undefined}>
+                    <Link href={`/clan/activity?compare=${mode}&days=${period}#activity-breakdown`} aria-current={days === period ? "page" : undefined}>
                       {period} days
                     </Link>
                   </Button>
@@ -154,7 +146,7 @@ export default async function ClanActivityPage({
                           <thead className="border-b text-muted-foreground">
                             <tr>
                               <th scope="col" className="pb-2 text-left font-medium">Activity</th>
-                              <th scope="col" className="pb-2 text-right font-medium">Accounts</th>
+                              <th scope="col" className="pb-2 text-right font-medium">Members</th>
                               <th scope="col" className="pb-2 pl-3 text-right font-medium">Gain</th>
                             </tr>
                           </thead>
@@ -162,7 +154,7 @@ export default async function ClanActivityPage({
                             {rows.slice(0, 8).map((row) => (
                               <tr key={row.metric} className="border-b last:border-0">
                                 <th scope="row" className="py-2 text-left font-medium">{metricLabel(row.metric)}</th>
-                                <td className="text-right tabular-nums">{row.accounts}</td>
+                                <td className="text-right tabular-nums">{row.members}</td>
                                 <td className="pl-3 text-right tabular-nums">{formatGain(row, unit)}</td>
                               </tr>
                             ))}
@@ -170,7 +162,7 @@ export default async function ClanActivityPage({
                         </table>
                       ) : (
                         <p className="text-sm text-muted-foreground">
-                          {window.observed_accounts ? "No recorded gains in this period." : "Waiting for comparable snapshots."}
+                          {window.observed_members ? "No recorded gains in this period." : "Waiting for comparable snapshots."}
                         </p>
                       )}
                     </CardContent>
@@ -183,15 +175,15 @@ export default async function ClanActivityPage({
               <Card>
                 <CardContent>
                   <details>
-                    <summary className="cursor-pointer font-semibold">Activity by account ({window.members.length})</summary>
+                    <summary className="cursor-pointer font-semibold">Activity by member ({window.members.length})</summary>
                     <p className="my-2 text-sm text-muted-foreground">
-                      Up to three gains per category for each account with recorded progress.
+                      Up to three gains per category for each member with recorded progress.
                     </p>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b text-muted-foreground">
                           <tr>
-                            <th scope="col" className="py-2">Account</th>
+                            <th scope="col" className="py-2">Member</th>
                             {categories.map(({ key, label }) => (
                               <th key={key} scope="col" className="py-2 pl-4">{label}</th>
                             ))}
@@ -199,7 +191,7 @@ export default async function ClanActivityPage({
                         </thead>
                         <tbody>
                           {window.members.map((member) => (
-                            <tr key={member.rsn} className="border-b align-top last:border-0">
+                            <tr key={member.member_id} className="border-b align-top last:border-0">
                               <th scope="row" className="py-2 font-medium">{member.rsn}</th>
                               {categories.map(({ key, unit }) => (
                                 <td key={key} className="py-2 pl-4">
