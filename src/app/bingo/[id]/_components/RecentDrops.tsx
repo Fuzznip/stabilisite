@@ -12,66 +12,43 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown } from "lucide-react";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
-import { useRecentDrops, DropTypeFilter } from "./RecentDropsStore";
+import { useDropHistory } from "../_hooks/useDrops";
 import { useRelativeTime } from "../_hooks/useRelativeTime";
 import { Drop } from "@/lib/types/drop";
 import { TeamWithMembers } from "@/lib/types/v2";
 import Image from "next/image";
 
-const DROP_TYPE_LABELS: Record<DropTypeFilter, string> = {
-  DROP: "Drop",
-  KC: "KC",
-  SKILL: "Skill",
-};
+const FILTERS = [
+  { label: "Drop", types: ["DROP", "LOOT", "PET"] },
+  { label: "KC", types: ["KC"] },
+  { label: "Skill", types: ["SKILL", "CHAT"] },
+];
 
 type RecentDropsProps = {
   teams: TeamWithMembers[];
+  eventId: string;
 };
 
-function findTeamForPlayer(
-  player: string,
-  teams: TeamWithMembers[],
-): TeamWithMembers | undefined {
-  return teams.find((t) =>
-    t.members.map((m) => m.toLowerCase()).includes(player.toLowerCase()),
-  );
-}
-
-export default function RecentDrops({ teams }: RecentDropsProps) {
+export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
   const [expanded, setExpanded] = useState(false);
+  const [filters, setFilters] = useState(["Drop"]);
+  const types = FILTERS.filter((f) => filters.includes(f.label)).flatMap(
+    (f) => f.types,
+  );
   const {
-    drops,
-    loading,
-    hasMore,
-    loadMore,
-    initialized,
-    activeFilters,
-    setFilters,
-  } = useRecentDrops();
+    data,
+    isLoading,
+    isError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useDropHistory(eventId, types, expanded && types.length > 0);
+  const drops = data?.pages.flat() ?? [];
 
-  const handleToggle = () => {
-    if (!expanded && !initialized) {
-      loadMore();
-    }
-    setExpanded(!expanded);
-  };
-
-  const toggleFilter = (filter: DropTypeFilter) => {
-    const next = new Set(activeFilters);
-    if (next.has(filter)) {
-      next.delete(filter);
-    } else {
-      next.add(filter);
-    }
-    setFilters(next);
-    // Trigger reload after filter change
-    if (expanded) {
-      loadMore();
-    }
-  };
-
-  const showSkeletons = !initialized && loading;
-  const showEmpty = initialized && !loading && drops.length === 0;
+  const toggleFilter = (label: string) =>
+    setFilters((prev) =>
+      prev.includes(label) ? prev.filter((f) => f !== label) : [...prev, label],
+    );
 
   return (
     <div className="flex w-full flex-col items-start mt-12 min-w-0 max-w-[90vw] sm:max-w-[80vw]">
@@ -79,7 +56,7 @@ export default function RecentDrops({ teams }: RecentDropsProps) {
         <div>
           <h2 className="text-2xl text-foreground">Recent Drops</h2>
           <p className="text-lg text-muted-foreground">
-            All drops from the event
+            Drops that counted for a team
           </p>
         </div>
         <DropdownMenu>
@@ -90,15 +67,15 @@ export default function RecentDrops({ teams }: RecentDropsProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="flex flex-col gap-1">
-            {(["DROP", "KC", "SKILL"] as DropTypeFilter[]).map((type) => (
+            {FILTERS.map(({ label }) => (
               <DropdownMenuCheckboxItem
-                key={type}
-                checked={activeFilters.has(type)}
-                onCheckedChange={() => toggleFilter(type)}
+                key={label}
+                checked={filters.includes(label)}
+                onCheckedChange={() => toggleFilter(label)}
                 onSelect={(e) => e.preventDefault()}
-                className={activeFilters.has(type) ? "bg-muted" : ""}
+                className={filters.includes(label) ? "bg-muted" : ""}
               >
-                {DROP_TYPE_LABELS[type]}
+                {label}
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>
@@ -108,14 +85,14 @@ export default function RecentDrops({ teams }: RecentDropsProps) {
         {!expanded ? (
           <Button
             variant="outline"
-            onClick={handleToggle}
+            onClick={() => setExpanded(true)}
             className="w-fit px-6 py-2 mx-auto"
           >
             Show Drops
           </Button>
         ) : (
           <div className="flex flex-col divide-y divide-border w-full space-y-4">
-            {showSkeletons ? (
+            {isLoading ? (
               <>
                 <DropItemSkeleton />
                 <DropItemSkeleton />
@@ -123,23 +100,23 @@ export default function RecentDrops({ teams }: RecentDropsProps) {
                 <DropItemSkeleton />
                 <DropItemSkeleton />
               </>
-            ) : showEmpty ? (
+            ) : drops.length === 0 ? (
               <div className="text-muted-foreground text-xl w-fit mx-auto my-12">
-                No drops yet!
+                {isError ? "Couldn't load drops." : "No drops yet!"}
               </div>
             ) : (
               <>
                 {drops.map((drop) => (
                   <DropItem key={drop.id} drop={drop} teams={teams} />
                 ))}
-                {hasMore && (
+                {hasNextPage && (
                   <Button
                     variant="outline"
-                    onClick={loadMore}
-                    disabled={loading}
+                    onClick={() => fetchNextPage()}
+                    disabled={isFetchingNextPage}
                     className="w-fit px-4 py-2 mt-4 mx-auto"
                   >
-                    {loading ? "Loading..." : "Load More"}
+                    {isFetchingNextPage ? "Loading..." : "Load More"}
                   </Button>
                 )}
               </>
@@ -165,33 +142,25 @@ function DropItemSkeleton() {
 }
 
 function DropItem({ drop, teams }: { drop: Drop; teams: TeamWithMembers[] }) {
-  // Look up team by ID if available (new format), otherwise fall back to player name lookup
-  const team = drop.teamId
-    ? teams.find((t) => t.id === drop.teamId)
-    : findTeamForPlayer(drop.player, teams);
+  const team = teams.find((t) => t.id === drop.team_id);
 
-  // Show playerRsn in parentheses if different from submitted RSN
-  const showAltName =
-    drop.playerRsn &&
-    drop.playerRsn.toLowerCase() !== drop.player.toLowerCase();
-
-  const formattedItemName = drop.itemName
+  const formattedItemName = drop.name
     .toLowerCase()
     .split(" ")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
   const suffix =
-    drop.submitType === "KC"
+    drop.type === "KC"
       ? " KC"
-      : drop.submitType === "SKILL"
+      : drop.type === "SKILL"
         ? " XP"
-        : drop.submitType === "CHAT" && Number(drop.quantity) > 1
+        : drop.type === "CHAT" && drop.quantity > 1
           ? "s"
           : "";
 
   const prefix =
-    drop.submitType === "SKILL" || drop.submitType === "CHAT"
+    drop.type === "SKILL" || drop.type === "CHAT"
       ? `${drop.quantity} `
       : "";
 
@@ -212,12 +181,6 @@ function DropItem({ drop, teams }: { drop: Drop; teams: TeamWithMembers[] }) {
       <div className="flex flex-col flex-1 min-w-0">
         <span className="text-base text-muted-foreground capitalize truncate">
           {drop.player}
-          {showAltName && (
-            <span className="text-muted-foreground/70">
-              {" "}
-              ({drop.playerRsn})
-            </span>
-          )}
         </span>
         <span className="text-xl text-foreground truncate">
           {prefix}
@@ -231,19 +194,19 @@ function DropItem({ drop, teams }: { drop: Drop; teams: TeamWithMembers[] }) {
       <span className="hidden sm:inline">
         <DropTime date={drop.date} />
       </span>
-      {drop.imgPath && (
+      {drop.img_path && (
         <ProofImageDialog
-          images={[{ src: drop.imgPath, timestamp: drop.date }]}
+          images={[{ src: drop.img_path, timestamp: new Date(drop.date) }]}
           title={formattedItemName}
           subtitle={drop.player}
-          date={drop.date}
+          date={new Date(drop.date)}
         />
       )}
     </div>
   );
 }
 
-function DropTime({ date }: { date: Date }) {
+function DropTime({ date }: { date: string }) {
   const relativeTime = useRelativeTime(date);
   return (
     <span className="text-base text-muted-foreground whitespace-nowrap shrink-0">

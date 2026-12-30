@@ -1,27 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQueries,
-  useQuery,
-} from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { BingoQueryProvider } from "./BingoQueryProvider";
 import PlatinumFrame from "./PlatinumFrame";
 import BingoBoard from "./BingoBoard";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
 import RecentDrops from "./RecentDrops";
 import WinnerBanner from "./WinnerBanner";
-import { RecentDropsProvider } from "./RecentDropsStore";
 import {
   Platinum,
   TeamProgressResponse,
   TeamWithMembers,
   Tile,
 } from "@/lib/types/v2";
-
-const queryClient = new QueryClient();
 
 type BingoClientWrapperProps = {
   name: string;
@@ -54,9 +47,9 @@ function formatTimeRemaining(endDate: string): string {
 
 export function BingoClientWrapper(props: BingoClientWrapperProps) {
   return (
-    <QueryClientProvider client={queryClient}>
+    <BingoQueryProvider>
       <BingoContent {...props} />
-    </QueryClientProvider>
+    </BingoQueryProvider>
   );
 }
 
@@ -106,73 +99,71 @@ function BingoContent({
 
   return (
     <div className="flex flex-col items-center w-full">
-      <RecentDropsProvider eventId={eventId}>
-        {/* Desktop layout */}
-        <div className="hidden h-0 lg:flex lg:h-full flex-col w-full z-10 items-center">
-          {winner && (
-            <div className="w-full max-w-2xl">
-              <WinnerBanner winner={winner} />
+      {/* Desktop layout */}
+      <div className="hidden h-0 lg:flex lg:h-full flex-col w-full z-10 items-center">
+        {winner && (
+          <div className="w-full max-w-2xl">
+            <WinnerBanner winner={winner} />
+          </div>
+        )}
+        <div className="flex flex-row items-start gap-8 w-full justify-center">
+          <div className="flex flex-col min-w-0 flex-1 max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
+            <div className="mb-2">
+              <h1 className="text-4xl font-bold">{name}</h1>
+              <TimeRemaining endDate={endDate} />
             </div>
-          )}
-          <div className="flex flex-row items-start gap-8 w-full justify-center">
-            <div className="flex flex-col min-w-0 flex-1 max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
-              <div className="mb-2">
-                <h1 className="text-4xl font-bold">{name}</h1>
-                <TimeRemaining endDate={endDate} />
-              </div>
-              <PlatinumFrame
-                platinums={platinums}
-                teams={teams}
-                selectedTeamId={selectedTeamId}
-              >
-                <BingoBoard
-                  tiles={tiles}
-                  progress={progress}
-                  isLoading={isLoadingProgress}
-                />
-              </PlatinumFrame>
-              <RecentDrops teams={teams} />
-            </div>
-            <div className="flex flex-col gap-8 shrink-0">
-              <Leaderboard
-                teams={teams}
-                selectedTeamId={selectedTeamId}
-                onTeamSelect={setSelectedTeamId}
+            <PlatinumFrame
+              platinums={platinums}
+              teams={teams}
+              selectedTeamId={selectedTeamId}
+            >
+              <BingoBoard
+                tiles={tiles}
+                progress={progress}
+                isLoading={isLoadingProgress}
               />
-            </div>
+            </PlatinumFrame>
+            <RecentDrops teams={teams} eventId={eventId} />
           </div>
-        </div>
-        {/* Mobile layout */}
-        <div className="flex lg:hidden lg:h-0 w-full h-full flex-col items-center z-10">
-          {winner && (
-            <div className="w-full max-w-[90vw] sm:max-w-[80vw]">
-              <WinnerBanner winner={winner} />
-            </div>
-          )}
-          <div className="mb-2 w-full max-w-[90vw] sm:max-w-[80vw]">
-            <h1 className="text-4xl font-bold">{name}</h1>
-            <TimeRemaining endDate={endDate} />
-          </div>
-          <PlatinumFrame
-            platinums={platinums}
-            teams={teams}
-            selectedTeamId={selectedTeamId}
-          >
-            <BingoBoard
-              tiles={tiles}
-              progress={progress}
-              isLoading={isLoadingProgress}
+          <div className="flex flex-col gap-8 shrink-0">
+            <Leaderboard
+              teams={teams}
+              selectedTeamId={selectedTeamId}
+              onTeamSelect={setSelectedTeamId}
             />
-          </PlatinumFrame>
-          <Leaderboard
-            teams={teams}
-            selectedTeamId={selectedTeamId}
-            onTeamSelect={setSelectedTeamId}
-          />
-          <RecentDrops teams={teams} />
+          </div>
         </div>
-        <DropToaster teams={teams} eventId={eventId} />
-      </RecentDropsProvider>
+      </div>
+      {/* Mobile layout */}
+      <div className="flex lg:hidden lg:h-0 w-full h-full flex-col items-center z-10">
+        {winner && (
+          <div className="w-full max-w-[90vw] sm:max-w-[80vw]">
+            <WinnerBanner winner={winner} />
+          </div>
+        )}
+        <div className="mb-2 w-full max-w-[90vw] sm:max-w-[80vw]">
+          <h1 className="text-4xl font-bold">{name}</h1>
+          <TimeRemaining endDate={endDate} />
+        </div>
+        <PlatinumFrame
+          platinums={platinums}
+          teams={teams}
+          selectedTeamId={selectedTeamId}
+        >
+          <BingoBoard
+            tiles={tiles}
+            progress={progress}
+            isLoading={isLoadingProgress}
+          />
+        </PlatinumFrame>
+        <Leaderboard
+          teams={teams}
+          selectedTeamId={selectedTeamId}
+          onTeamSelect={setSelectedTeamId}
+        />
+        <RecentDrops teams={teams} eventId={eventId} />
+      </div>
+      <DropToaster teams={teams} eventId={eventId} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { canOpenEvent } from "@/lib/events";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { EventWithDetails, TileWithTasks } from "@/lib/types/v2";
 import DropToaster from "../../_components/DropToaster";
-import { RecentDropsProvider } from "../../_components/RecentDropsStore";
+import { BingoQueryProvider } from "../../_components/BingoQueryProvider";
 
 /** The tile and its own event, or a 404 while that event is unreleased. */
 async function loadTile(
@@ -60,14 +60,16 @@ function TileContent({
   tile: TileWithTasks;
 }) {
   return (
-    <RecentDropsProvider eventId={event.id}>
+    <>
       <TilePageWrapper tile={tile}>
         <Suspense fallback={null}>
           <ProgressContent tileId={tile.id} />
         </Suspense>
       </TilePageWrapper>
-      <DropToaster teams={event.teams} eventId={event.id} />
-    </RecentDropsProvider>
+      <BingoQueryProvider>
+        <DropToaster teams={event.teams} eventId={event.id} />
+      </BingoQueryProvider>
+    </>
   );
 }
 
