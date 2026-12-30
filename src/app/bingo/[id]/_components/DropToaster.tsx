@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import React, { useEffect, useState, useRef, useTransition } from "react";
+import React, { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useNewDrop } from "../_hooks/useNewDrop";
+import { useLiveDrops } from "../_hooks/useDrops";
 import { toast } from "sonner";
 import { useRelativeTime } from "../_hooks/useRelativeTime";
 import { X, RefreshCw } from "lucide-react";
@@ -11,7 +11,6 @@ import { Drop } from "@/lib/types/drop";
 import { Team } from "@/lib/types/v2";
 import { revalidateBingoProgress } from "../actions";
 import { revalidateBingo } from "../_actions/revalidateBingo";
-import { useRecentDrops } from "./RecentDropsStore";
 import { Button } from "@/components/ui/button";
 
 export default function DropToaster({
@@ -21,32 +20,9 @@ export default function DropToaster({
   teams: Team[];
   eventId: string;
 }): React.ReactElement {
-  const { newDrop } = useNewDrop(eventId);
-  const { addDrop } = useRecentDrops();
-  const lastDropIdRef = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (newDrop && teams.length > 0 && newDrop.id !== lastDropIdRef.current) {
-      lastDropIdRef.current = newDrop.id;
-
-      if (newDrop.submitType === "SKILL") return;
-
-      // Look up team by ID if available (new format), otherwise fall back to player name lookup
-      const team = newDrop.teamId
-        ? teams.find((t) => t.id === newDrop.teamId)
-        : teams.find((t) =>
-            t.members
-              .map((m) => m.toLowerCase())
-              .includes(newDrop.player.toLowerCase()),
-          );
-
-      // Show playerRsn in parentheses if different from submitted RSN
-      const showAltName =
-        newDrop.playerRsn &&
-        newDrop.playerRsn.toLowerCase() !== newDrop.player.toLowerCase();
-
-      // Add the new drop to the recent drops list
-      addDrop(newDrop);
+  const showDrop = useCallback(
+    (drop: Drop) => {
+      const team = teams.find((t) => t.id === drop.team_id);
       toast.custom(
         (id) => (
           <div className="relative flex w-full items-center gap-4 rounded-md border bg-background p-4 shadow-lg">
@@ -75,13 +51,7 @@ export default function DropToaster({
 
                 <div className="flex flex-col">
                   <span className="text-xl text-foreground capitalize">
-                    {newDrop.player}
-                    {showAltName && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        ({newDrop.playerRsn})
-                      </span>
-                    )}
+                    {drop.player}
                   </span>
                   <span className="text-lg text-muted-foreground capitalize">
                     {team?.name}
@@ -92,8 +62,7 @@ export default function DropToaster({
               <div className="flex justify-between items-center">
                 <div className="flex flex-col text-2xl text-foreground">
                   <div>
-                    {newDrop.submitType === "SKILL" && `${newDrop.quantity} `}
-                    {newDrop.itemName
+                    {drop.name
                       .toLowerCase()
                       .split(" ")
                       .map(
@@ -101,10 +70,9 @@ export default function DropToaster({
                       )
                       .join(" ")}
 
-                    {newDrop.submitType === "KC" && " KC"}
-                    {newDrop.submitType === "SKILL" && " XP"}
+                    {drop.type === "KC" && " KC"}
                   </div>
-                  <DropToasterDate drop={newDrop} />
+                  <DropToasterDate drop={drop} />
                 </div>
                 <div className="flex gap-2">
                   <RefreshButton toastId={id} />
@@ -119,8 +87,10 @@ export default function DropToaster({
           className: "w-100 sm:w-100",
         },
       );
-    }
-  }, [addDrop, newDrop, teams]);
+    },
+    [teams],
+  );
+  useLiveDrops(eventId, showDrop);
 
   return <></>;
 }
