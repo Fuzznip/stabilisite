@@ -150,7 +150,12 @@ export default async function EventsPage() {
           <SectionHeading>Upcoming</SectionHeading>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {byPhase.upcoming.map((event) => (
-              <UpcomingEvent key={event.id} event={event} now={now} />
+              <UpcomingEvent
+                key={event.id}
+                event={event}
+                now={now}
+                isAdmin={user?.isAdmin}
+              />
             ))}
           </div>
         </section>

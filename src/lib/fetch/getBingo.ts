@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { DROPS_PAGE_SIZE } from "@/lib/bingo";
+import { opensAt } from "@/lib/events";
 import { Drop } from "@/lib/types/drop";
 import {
   Event,
@@ -39,7 +40,14 @@ export async function getEvent(id: string): Promise<EventWithDetails> {
   const res = await apiFetch(`/v2/events/${id}`, {
     next: { tags: ["bingo-event"], revalidate: 60 },
   });
-  return res.json();
+  const event: EventWithDetails = await res.json();
+  // A copy cached during a test must not outlive it, or members would see its
+  // points. Reading the event again is also what makes the backend end it.
+  if (event.test_started_at && new Date() >= new Date(opensAt(event))) {
+    const fresh = await apiFetch(`/v2/events/${id}`, { cache: "no-store" });
+    return fresh.json();
+  }
+  return event;
 }
 
 /** Empty for bingos without platinums, and while the backend predates them. */

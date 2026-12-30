@@ -77,6 +77,16 @@ export function isReleased(
   return !event.release_date || now >= new Date(event.release_date);
 }
 
+/** When the board opens to members. A test has to be over by then. */
+export function opensAt(
+  event: Pick<Event, "release_date" | "start_date">,
+): string {
+  return event.release_date &&
+    new Date(event.release_date) < new Date(event.start_date)
+    ? event.release_date
+    : event.start_date;
+}
+
 /** Whether to serve an event's own content (its board, tiles and challenges).
  *  Admins can look before release; everyone else gets a 404 until then. */
 export function canOpenEvent(
