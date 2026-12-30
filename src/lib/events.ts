@@ -77,6 +77,21 @@ export function isReleased(
   return !event.release_date || now >= new Date(event.release_date);
 }
 
+/** Whether an event appears in listings. One that is running before its release
+ *  date is being tested, so only admins see it. */
+export function isListed(
+  event: Pick<Event, "id" | "type" | "release_date" | "start_date" | "end_date">,
+  isAdmin: boolean | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  return (
+    canViewEvent(event, isAdmin) &&
+    (Boolean(isAdmin) ||
+      isReleased(event, now) ||
+      eventPhase(event, now) === "upcoming")
+  );
+}
+
 /** Whether to serve an event's own content (its board, tiles and challenges).
  *  Admins can look before release; everyone else gets a 404 until then. */
 export function canOpenEvent(

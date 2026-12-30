@@ -3,6 +3,7 @@ import {
   eventAccent,
   eventHref,
   eventTypeLabel,
+  isListed,
   isReleased,
 } from "@/lib/events";
 import type { CalendarEntry, CalendarEntryType, CalendarItem } from "@/lib/types/calendar";
@@ -43,7 +44,7 @@ export function buildCalendarItems(
     }));
 
   const fromEvents: CalendarItem[] = events
-    .filter((event) => !linked.has(event.id) && canViewEvent(event, isAdmin))
+    .filter((event) => !linked.has(event.id) && isListed(event, isAdmin, now))
     .map((event) => ({
       key: `event-${event.id}`,
       name: event.name,

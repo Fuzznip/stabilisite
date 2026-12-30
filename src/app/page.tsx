@@ -14,7 +14,7 @@ import { getEvents } from "@/lib/fetch/getBingo";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import getUsers from "@/lib/fetch/getUsers";
 import { buildActivityFeed, usersByDiscordId } from "@/lib/activity";
-import { canViewEvent, eventPhase } from "@/lib/events";
+import { eventPhase, isListed } from "@/lib/events";
 import { LiveEvent } from "@/components/events/EventCards";
 import { getCalendarEntries } from "@/lib/fetch/getCalendar";
 import { calendarWindow } from "@/lib/calendar/grid";
@@ -91,7 +91,7 @@ function EventStrip({
   // Filtered before bucketing so a hidden event can't leak through an
   // emptiness check, matching how /events does it.
   const active = events
-    .filter((event) => canViewEvent(event, isAdmin))
+    .filter((event) => isListed(event, isAdmin, now))
     .filter((event) => eventPhase(event, now) === "active")
     .sort((a, b) => +new Date(a.end_date) - +new Date(b.end_date));
 

@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import { getEvents } from "@/lib/fetch/getBingo";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import {
-  canViewEvent,
   eventHref,
   eventPhase,
   eventTypeLabel,
+  isListed,
   isReleased,
   type EventPhase,
 } from "@/lib/events";
@@ -91,7 +91,7 @@ export default async function EventsPage() {
   // Filtered before bucketing so a hidden event cannot leak through a phase
   // count, the past-events toggle, or an empty-state check.
   const visible = (events ?? []).filter((event) =>
-    canViewEvent(event, user?.isAdmin),
+    isListed(event, user?.isAdmin, now),
   );
 
   const byPhase: Record<EventPhase, Event[]> = {
