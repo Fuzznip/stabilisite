@@ -5,20 +5,29 @@ import {
   QueryClient,
   QueryClientProvider,
   useQueries,
+  useQuery,
 } from "@tanstack/react-query";
+import PlatinumFrame from "./PlatinumFrame";
 import BingoBoard from "./BingoBoard";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
 import RecentDrops from "./RecentDrops";
 import WinnerBanner from "./WinnerBanner";
 import { RecentDropsProvider } from "./RecentDropsStore";
-import { TeamProgressResponse, TeamWithMembers, Tile } from "@/lib/types/v2";
+import {
+  Platinum,
+  TeamProgressResponse,
+  TeamWithMembers,
+  Tile,
+} from "@/lib/types/v2";
 
 const queryClient = new QueryClient();
 
 type BingoClientWrapperProps = {
+  name: string;
   teams: TeamWithMembers[];
   tiles: Tile[];
+  platinums: Platinum[];
   endDate: string;
   eventId: string;
 };
@@ -43,35 +52,22 @@ function formatTimeRemaining(endDate: string): string {
   }
 }
 
-export function BingoClientWrapper({
-  teams,
-  tiles,
-  endDate,
-  eventId,
-}: BingoClientWrapperProps) {
+export function BingoClientWrapper(props: BingoClientWrapperProps) {
   return (
     <QueryClientProvider client={queryClient}>
-      <BingoContent
-        teams={teams}
-        tiles={tiles}
-        endDate={endDate}
-        eventId={eventId}
-      />
+      <BingoContent {...props} />
     </QueryClientProvider>
   );
 }
 
 function BingoContent({
+  name,
   teams,
   tiles,
+  platinums: initialPlatinums,
   endDate,
   eventId,
-}: {
-  teams: TeamWithMembers[];
-  tiles: Tile[];
-  endDate: string;
-  eventId: string;
-}) {
+}: BingoClientWrapperProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<string | undefined>(
     undefined,
   );
@@ -92,6 +88,19 @@ function BingoContent({
   const isLoadingProgress =
     selectedIndex >= 0 ? progressQueries[selectedIndex].isLoading : false;
 
+  const { data: platinums } = useQuery({
+    queryKey: ["platinums", eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/bingo/platinums/${eventId}`);
+      if (!res.ok) throw new Error("Failed to fetch platinums");
+      return (await res.json()) as Platinum[];
+    },
+    initialData: initialPlatinums,
+    enabled: initialPlatinums.length > 0,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+
   const isEventOver = new Date(endDate) <= new Date();
   const winner = isEventOver && teams.length > 0 ? teams[0] : null;
 
@@ -108,14 +117,20 @@ function BingoContent({
           <div className="flex flex-row items-start gap-8 w-full justify-center">
             <div className="flex flex-col min-w-0 flex-1 max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
               <div className="mb-2">
-                <h1 className="text-4xl font-bold">Winter Bingo 2026</h1>
+                <h1 className="text-4xl font-bold">{name}</h1>
                 <TimeRemaining endDate={endDate} />
               </div>
-              <BingoBoard
-                tiles={tiles}
-                progress={progress}
-                isLoading={isLoadingProgress}
-              />
+              <PlatinumFrame
+                platinums={platinums}
+                teams={teams}
+                selectedTeamId={selectedTeamId}
+              >
+                <BingoBoard
+                  tiles={tiles}
+                  progress={progress}
+                  isLoading={isLoadingProgress}
+                />
+              </PlatinumFrame>
               <RecentDrops teams={teams} />
             </div>
             <div className="flex flex-col gap-8 shrink-0">
@@ -135,14 +150,20 @@ function BingoContent({
             </div>
           )}
           <div className="mb-2 w-full max-w-[90vw] sm:max-w-[80vw]">
-            <h1 className="text-4xl font-bold">Winter Bingo 2026</h1>
+            <h1 className="text-4xl font-bold">{name}</h1>
             <TimeRemaining endDate={endDate} />
           </div>
-          <BingoBoard
-            tiles={tiles}
-            progress={progress}
-            isLoading={isLoadingProgress}
-          />
+          <PlatinumFrame
+            platinums={platinums}
+            teams={teams}
+            selectedTeamId={selectedTeamId}
+          >
+            <BingoBoard
+              tiles={tiles}
+              progress={progress}
+              isLoading={isLoadingProgress}
+            />
+          </PlatinumFrame>
           <Leaderboard
             teams={teams}
             selectedTeamId={selectedTeamId}
@@ -168,5 +189,10 @@ function TimeRemaining({ endDate }: { endDate: string }): React.ReactElement {
     return () => clearInterval(interval);
   }, [endDate]);
 
-  return <p className="text-lg text-muted-foreground">{timeRemaining}</p>;
+  // The server may render just before a minute ticks over.
+  return (
+    <p suppressHydrationWarning className="text-lg text-muted-foreground">
+      {timeRemaining}
+    </p>
+  );
 }

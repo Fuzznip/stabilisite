@@ -89,6 +89,20 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
+  --color-platinum: hsl(var(--platinum));
+  --color-platinum-glow: hsl(var(--platinum) / 0.55);
+
+  --animate-platinum-shimmer: platinum-shimmer 6s linear infinite;
+
+  @keyframes platinum-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
   --animate-shiny-text: shiny-text 8s infinite;
 
   @keyframes shiny-text {
@@ -155,6 +169,7 @@
        the fill colour unchanged; only .dark has to diverge. */
     --stability-accent: 0 73% 44%;
     --bingo-grid: 196, 66%, 53%;
+    --platinum: 228 33% 53%;
     /* Marks a big (10m+) split in the activity feed. The mint the feed used
        to hard-code is ~1.6:1 on a white card — invisible. Light mode drops to
        30% lightness for 5.4:1; only .dark can afford the bright original. */
@@ -218,6 +233,7 @@
        this drops back under 4.5, so re-check it if the page moves. */
     --stability-accent: 0 73% 59%;
     --bingo-grid: 196, 66%, 53%;
+    --platinum: 226 100% 95%;
     /* The original #23FE9A, which only ever worked on the dark surface. */
     --split-highlight: 152 99% 57%;
 

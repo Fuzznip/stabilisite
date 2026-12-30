@@ -89,7 +89,7 @@ export default function Loading(): React.ReactElement {
       <div className="hidden h-0 lg:flex lg:h-full flex-row items-start gap-8 w-full z-10 justify-center">
         <div className="flex flex-col min-w-0 flex-1 max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
           <div className="mb-2">
-            <h1 className="text-4xl font-bold">Winter Bingo 2026</h1>
+            <Skeleton className="mb-1 h-10 w-72 max-w-full" />
             <Skeleton className="h-7 w-48" />
           </div>
           <BingoBoardSkeleton />
@@ -102,7 +102,7 @@ export default function Loading(): React.ReactElement {
       {/* Mobile layout */}
       <div className="flex lg:hidden lg:h-0 w-full h-full flex-col items-center z-10">
         <div className="mb-2 w-full max-w-[90vw] sm:max-w-[80vw]">
-          <h1 className="text-4xl font-bold">Winter Bingo 2026</h1>
+          <Skeleton className="mb-1 h-10 w-72 max-w-full" />
           <Skeleton className="h-7 w-48" />
         </div>
         <BingoBoardSkeleton />

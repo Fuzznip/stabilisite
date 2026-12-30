@@ -6,16 +6,18 @@ import { getFirestore } from "firebase-admin/firestore";
 initializeApp();
 const db = getFirestore();
 
-const COMPETITION_ID = 122545;
+// Both are set in functions/.env for each event; polling is off until they are.
+const COMPETITION_ID = Number(process.env.WOM_COMPETITION_ID || 0);
+const BACKEND_API_KEY = process.env.BACKEND_API_KEY || "";
+const EVENT_START = new Date("2027-01-15T15:00:00-05:00");
 const COMPETITION_VERIFICATION_CODE =
   process.env.WOM_COMPETITION_VERIFICATION_CODE || "";
 const API_URL =
   "https://stability-backend-prototypes-production.up.railway.app";
 const TRACKED_SKILLS: Metric[] = [
-  Metric.SLAYER,
   Metric.MINING,
   Metric.WOODCUTTING,
-  Metric.HUNTER,
+  Metric.OVERALL,
 ];
 
 const womClient = new WOMClient();
@@ -35,6 +37,7 @@ async function submitEvent(event: EventSubmission): Promise<void> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "X-API-Key": BACKEND_API_KEY,
     },
     body: JSON.stringify(event),
   });
@@ -57,9 +60,11 @@ export const pollWomCompetition = onSchedule(
     timeoutSeconds: 3600,
   },
   async () => {
-    // Don't run until event starts: 3pm ET on 02/20/2026
-    const eventStart = new Date("2026-02-20T15:00:00-05:00");
-    if (new Date() < eventStart) {
+    if (!COMPETITION_ID || !BACKEND_API_KEY) {
+      console.warn("WOM_COMPETITION_ID or BACKEND_API_KEY is not set, skipping.");
+      return;
+    }
+    if (new Date() < EVENT_START) {
       console.log("Event hasn't started yet, skipping.");
       return;
     }
