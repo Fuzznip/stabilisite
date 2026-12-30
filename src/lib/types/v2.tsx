@@ -12,9 +12,15 @@ export type Event = {
   end_date: string; // ISO 8601 datetime
   release_date: string; // ISO 8601 datetime
   thread_id: string | null;
+  /** Set while admins are testing the event before it starts. */
+  test_started_at?: string | null;
+  test_thread_id?: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Who a test's drops count for: the event's teams, or random temporary ones. */
+export type TestPlayers = "existing" | "clan" | "admins";
 
 export type Team = {
   id: string;
@@ -474,6 +480,38 @@ export type ChallengeProgress = Challenge & {
 
 // The return type of GET /v2/teams/<team_id>/progress
 export type TeamProgressResponse = TileProgress[];
+
+// ===========================================
+// BINGO PLATINUM TYPES
+// ===========================================
+
+export type PlatinumChallenge = {
+  id: string;
+  quantity: number | null; // null = counts every time
+  value: number;
+  trigger?: Pick<Trigger, "name" | "source" | "type" | "img_path">;
+  children: PlatinumChallenge[];
+};
+
+export type PlatinumTeamState = {
+  unlocked: boolean;
+  silver_tiles: number;
+  awarded: boolean;
+  awarded_at: string | null;
+  progress: Record<string, { quantity: number; completed: boolean }>; // by challenge id
+};
+
+/** One entry from GET /v2/events/<id>/platinums */
+export type Platinum = {
+  id: string;
+  kind: "row" | "column" | "board";
+  line_index: number;
+  name: string;
+  points: number;
+  tile_indices: number[];
+  challenge: PlatinumChallenge;
+  teams: Record<string, PlatinumTeamState>;
+};
 
 // ===========================================
 // CONQUEST TERRITORY PROGRESS TYPES
