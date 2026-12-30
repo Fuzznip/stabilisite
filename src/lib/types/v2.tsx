@@ -12,9 +12,15 @@ export type Event = {
   end_date: string; // ISO 8601 datetime
   release_date: string; // ISO 8601 datetime
   thread_id: string | null;
+  /** Set while admins are testing the event before it starts. */
+  test_started_at?: string | null;
+  test_thread_id?: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Who a test's drops count for: the event's teams, or random temporary ones. */
+export type TestPlayers = "existing" | "clan" | "admins";
 
 export type Team = {
   id: string;

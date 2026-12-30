@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BingoClientWrapper } from "./_components/BingoClientWrapper";
+import { TestModePanel } from "./_components/TestModePanel";
 import Loading from "./loading";
-import { canOpenEvent } from "@/lib/events";
+import { canOpenEvent, opensAt } from "@/lib/events";
 import { getEvent, getPlatinums } from "@/lib/fetch/getBingo";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { EventWithDetails } from "@/lib/types/v2";
@@ -34,7 +35,17 @@ export default async function HomePage({
 
   return (
     <Suspense fallback={<Loading />}>
-      <EventContent event={event} />
+      {user?.isAdmin && new Date() < new Date(opensAt(event)) && (
+        <TestModePanel
+          eventId={event.id}
+          testing={Boolean(event.test_started_at)}
+          opensAt={opensAt(event)}
+          hasTeams={event.teams.length > 0}
+          hasThread={Boolean(event.test_thread_id)}
+        />
+      )}
+      {/* Remounted when a test starts or ends, so no old progress lingers. */}
+      <EventContent key={event.test_started_at} event={event} />
     </Suspense>
   );
 }

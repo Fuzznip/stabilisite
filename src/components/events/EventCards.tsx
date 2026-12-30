@@ -8,6 +8,7 @@ import {
   eventTypeLabel,
   isReleased,
 } from "@/lib/events";
+import { TestingBadge } from "@/components/events/TestingBadge";
 import type { Event } from "@/lib/types/v2";
 
 /** Shared between the events listing and the homepage strip, so a change to
@@ -111,9 +112,11 @@ export function LiveEvent({
 export function UpcomingEvent({
   event,
   now,
+  isAdmin,
 }: {
   event: Event;
   now: Date;
+  isAdmin: boolean | null | undefined;
 }): React.ReactElement {
   const released = isReleased(event, now);
   return (
@@ -133,6 +136,7 @@ export function UpcomingEvent({
           <span className="text-xs font-semibold uppercase tracking-widest text-foreground/60">
             {eventTypeLabel(event.type)}
           </span>
+          {isAdmin && event.test_started_at && <TestingBadge />}
         </div>
 
         <h3 className="mt-3 text-xl font-bold leading-tight text-foreground">
