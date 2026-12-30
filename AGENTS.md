@@ -1,6 +1,6 @@
 # stabilisite: agent instructions
 
-Next.js (App Router) site with NextAuth and Firebase for the Stability OSRS clan. It is one of four repos that run as one system: `stabilibot`, `stabiliserver`, `stabilisite-backend`, `stabilisite` (all under `github.com/Fuzznip`).
+Next.js (App Router) site with NextAuth for the Stability OSRS clan. It is one of four repos that run as one system: `stabilibot`, `stabiliserver`, `stabilisite-backend`, `stabilisite` (all under `github.com/Fuzznip`).
 
 ## Branch and PR flow
 
@@ -13,8 +13,8 @@ Next.js (App Router) site with NextAuth and Firebase for the Stability OSRS clan
 
 ## What this repo owns
 
-- Layout, copy, client state, and the site's server-side route handlers and actions. `functions/` holds Firebase scheduled functions.
-- Data is read and written only through the backend API: `src/lib/api.ts` `apiFetch`, server-side only, with `X-API-Key`. Browser code calls the site's own `/api/*` routes, which proxy to the backend. Live drops are read from Firestore.
+- Layout, copy, client state, and the site's server-side route handlers and actions.
+- Data is read and written only through the backend API: `src/lib/api.ts` `apiFetch`, server-side only, with `X-API-Key`. Browser code calls the site's own `/api/*` routes, which proxy to the backend. Live bingo drops are polled the same way.
 - No database access and no domain rules here. If the backend API lacks what a page needs, add an endpoint in `stabilisite-backend` instead of working around it.
 - The only Discord contact is OAuth in `src/auth.ts`. Server membership is checked against `STABILITY_GUILD_ID`, which differs between staging and production; do not hardcode guild IDs or invite links.
 

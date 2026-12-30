@@ -1,13 +1,12 @@
+/** A drop that counted for a team, as the backend's bingo drop feed returns it. */
 export type Drop = {
   id: string;
-  date: Date;
-  player: string; // For display: submittedRsn if available, else rsn
-  playerRsn?: string; // The actual account name (only in new format)
-  itemName: string;
-  quantity: string | number;
-  itemSource: string;
-  submitType: string;
-  imgPath?: string | null;
-  // Team ID for lookup (only in new format)
-  teamId?: string;
+  date: string;
+  player: string;
+  team_id: string;
+  name: string;
+  source: string | null;
+  quantity: number;
+  type: string;
+  img_path: string | null;
 };

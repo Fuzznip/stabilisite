@@ -77,6 +77,15 @@ export function isReleased(
   return !event.release_date || now >= new Date(event.release_date);
 }
 
+/** Whether to serve an event's own content (its board, tiles and challenges).
+ *  Admins can look before release; everyone else gets a 404 until then. */
+export function canOpenEvent(
+  event: Pick<Event, "id" | "type" | "release_date">,
+  isAdmin: boolean | null | undefined,
+): boolean {
+  return canViewEvent(event, isAdmin) && (Boolean(isAdmin) || isReleased(event));
+}
+
 export function eventAccent(type: EventType | undefined): string {
   switch (type) {
     case "conquest":

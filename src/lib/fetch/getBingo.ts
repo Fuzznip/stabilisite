@@ -1,7 +1,10 @@
 import { apiFetch } from "@/lib/api";
+import { DROPS_PAGE_SIZE } from "@/lib/bingo";
+import { Drop } from "@/lib/types/drop";
 import {
   Event,
   EventWithDetails,
+  Platinum,
   TileProgressResponse,
   TileWithTasks,
 } from "../types/v2";
@@ -34,9 +37,36 @@ export async function getReleasedEvent(): Promise<Event | undefined> {
 
 export async function getEvent(id: string): Promise<EventWithDetails> {
   const res = await apiFetch(`/v2/events/${id}`, {
-    next: { tags: ["bingo-event"] },
+    next: { tags: ["bingo-event"], revalidate: 60 },
   });
   return res.json();
+}
+
+/** Empty for bingos without platinums, and while the backend predates them. */
+export async function getPlatinums(eventId: string): Promise<Platinum[]> {
+  const res = await apiFetch(`/v2/events/${eventId}/platinums`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return [];
+  return (await res.json()).data;
+}
+
+/** One page of the drops that counted for a team, newest first. */
+export async function getBingoDrops(
+  eventId: string,
+  types: string,
+  before: string | null,
+): Promise<Drop[]> {
+  const params = new URLSearchParams({
+    type: types,
+    limit: String(DROPS_PAGE_SIZE),
+  });
+  if (before) params.set("before", before);
+  const res = await apiFetch(`/v2/events/${eventId}/drops?${params}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Drops responded ${res.status}`);
+  return (await res.json()).data;
 }
 
 export async function getTile(tileId: string): Promise<TileWithTasks> {
