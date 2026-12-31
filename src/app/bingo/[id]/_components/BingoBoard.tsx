@@ -100,6 +100,8 @@ function BoardTile({
   isWhatIf: boolean;
 }): React.ReactElement {
   const medal = level ? MEDALS[level] : undefined;
+  // Without a team there is no progress to show, so the art gets the room.
+  const showBars = hasArt && level !== undefined;
   const isPlanned =
     isWhatIf &&
     level !== undefined &&
@@ -128,7 +130,10 @@ function BoardTile({
       <span
         className={cn(
           "absolute",
-          hasArt ? "inset-x-[9%] top-[6%] bottom-[22%]" : "inset-0",
+          !hasArt && "inset-0",
+          hasArt &&
+            "inset-x-[9%] top-[6%] bottom-[6%] transition-[bottom] duration-200 motion-reduce:transition-none",
+          showBars && "bottom-[22%]",
         )}
       >
         {tile.img_src && (
@@ -159,7 +164,7 @@ function BoardTile({
           />
         </span>
       )}
-      {hasArt && (
+      {showBars && (
         <span className="absolute inset-x-[3.4%] bottom-[3.4%] rounded-b-[0.7cqw] bg-[#062631]/92 p-1 @lg:p-1.5">
           <TaskBars progress={progress} level={level} isPlanned={isPlanned} />
         </span>
