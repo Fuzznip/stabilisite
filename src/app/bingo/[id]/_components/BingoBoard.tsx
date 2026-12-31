@@ -1,10 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MEDALS } from "@/lib/bingo";
 import { TeamProgressResponse, Tile, TileProgress } from "@/lib/types/v2";
-import { goalsFromTeam, taskProgress } from "../_lib/taskProgress";
+import { goalsFromTeam, sortedTasks, taskProgress } from "../_lib/taskProgress";
+import { TileLink } from "./TileLink";
 
 const TASKS_PER_TILE = 3;
 
@@ -115,8 +115,8 @@ function BoardTile({
     .join(", ");
 
   const className = cn(
-    "group relative block min-w-0 cursor-pointer overflow-hidden rounded-[1.1cqw] text-left transition-[scale,background-color] duration-150 hover:z-10 hover:bg-white/20 active:scale-95 motion-reduce:scale-100!",
-    "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "group relative block min-w-0 overflow-hidden rounded-[1.1cqw] transition-[scale,background-color] duration-150 hover:z-10 hover:bg-white/20 active:scale-95 motion-reduce:scale-100!",
+    "focus-visible:z-20 focus-visible:outline-offset-2",
     !hasArt && "rounded-none border-2 border-bingo-grid",
     isPlatinum &&
       "z-10 shadow-[0_0_0_3px_#fff,0_0_18px_6px_var(--color-platinum-glow)]",
@@ -169,37 +169,18 @@ function BoardTile({
     </>
   );
 
-  if (isWhatIf) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        title={tile.name}
-        className={className}
-      >
-        {content}
-      </button>
-    );
-  }
-  // A real link, so a tile can still be opened in a new tab or shared.
   return (
-    <Link
-      href={`/bingo/${tile.event_id}/tile/${tile.id}`}
-      prefetch={false}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-          return;
-        event.preventDefault();
-        onClick();
-      }}
+    <TileLink
+      tile={tile}
+      isOpen={isOpen}
+      isWhatIf={isWhatIf}
+      onClick={onClick}
       aria-label={label}
-      aria-current={isOpen || undefined}
       title={tile.name}
       className={className}
     >
       {content}
-    </Link>
+    </TileLink>
   );
 }
 
@@ -213,11 +194,7 @@ function TaskBars({
   level?: number;
   isPlanned: boolean;
 }): React.ReactElement {
-  const tasks = progress
-    ? [...progress.tasks].sort((a, b) =>
-        a.created_at.localeCompare(b.created_at),
-      )
-    : [];
+  const tasks = progress ? sortedTasks(progress) : [];
   return (
     <span className="flex gap-0.5 @lg:gap-[3px]">
       {Array.from({ length: TASKS_PER_TILE }, (_, i) => {

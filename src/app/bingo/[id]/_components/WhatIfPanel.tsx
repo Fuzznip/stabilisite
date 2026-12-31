@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TeamWithMembers } from "@/lib/types/v2";
-import { SidePanel } from "./SidePanel";
+import { BackButton, SidePanel } from "./SidePanel";
+import { TeamImage } from "./TeamImage";
 
 export type ProjectedTeam = { team: TeamWithMembers; change: number };
 
@@ -23,20 +25,20 @@ export default function WhatIfPanel({
   onReset: () => void;
   onExit: () => void;
 }): React.ReactElement {
+  const selectedRef = useRef<HTMLButtonElement>(null);
   const ranked = projected
     .map(({ team, change }) => ({ team, change, points: team.points + change }))
     .sort((a, b) => b.points - a.points);
 
   return (
-    <SidePanel title="What if" subtitle="Plan ahead and see the scores">
-      <ol className="list-decimal space-y-1 border-b py-4 pr-4 pl-9 text-sm marker:text-muted-foreground">
-        <li>Pick a team below.</li>
-        <li>
-          Click a tile to move it from no medal to bronze, silver, gold and back
-          to none.
-        </li>
-        <li>Click a circle by the board to mark its platinum done.</li>
-      </ol>
+    <SidePanel title="What if">
+      <div className="border-b p-4">
+        <BackButton onClick={onExit}>Back to real scores</BackButton>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Select a team and click on tiles to plan ahead and project potential
+          scores.
+        </p>
+      </div>
       {isReady ? (
         <div className="divide-y divide-border">
           {ranked.map(({ team, change, points }, index) => {
@@ -44,11 +46,12 @@ export default function WhatIfPanel({
             return (
               <button
                 key={team.id}
+                ref={isSelected ? selectedRef : undefined}
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onTeamSelect(team.id)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 p-4 text-left transition-colors hover:bg-muted/50",
+                  "group flex w-full cursor-pointer items-center gap-3 p-4 text-left transition-colors hover:bg-muted/50",
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   isSelected &&
                     "bg-muted/60 shadow-[inset_4px_0_0_var(--color-stability-accent)]",
@@ -57,6 +60,7 @@ export default function WhatIfPanel({
                 <span className="w-6 shrink-0 text-center text-lg font-bold text-muted-foreground tabular-nums">
                   {index + 1}
                 </span>
+                <TeamImage team={team} className="size-14" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xl font-semibold break-words">
                     {team.name}
@@ -88,12 +92,19 @@ export default function WhatIfPanel({
           Loading every team&apos;s board...
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t p-4">
-        <Button onClick={onExit}>Back to real scores</Button>
-        <Button variant="outline" onClick={onReset} disabled={!hasChanges}>
+      <div className="border-t p-4">
+        <Button
+          className="w-full"
+          disabled={!hasChanges}
+          onClick={() => {
+            onReset();
+            // The button is about to be disabled, which would drop the focus.
+            selectedRef.current?.focus({ preventScroll: true });
+          }}
+        >
           Clear changes
         </Button>
-        <p className="w-full text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Only you can see this. It never changes the real scores.
         </p>
       </div>

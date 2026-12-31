@@ -8,6 +8,7 @@ import { Trophy, Award } from "lucide-react";
 import { PlayerActions } from "@/components/event-leaderboard/TeamActivity";
 import { TeamPlayerBreakdown, TeamWithMembers } from "@/lib/types/v2";
 import { BackButton, SidePanel } from "./SidePanel";
+import { TeamImage } from "./TeamImage";
 
 type LeaderboardProps = {
   teams: TeamWithMembers[];
@@ -181,18 +182,7 @@ export default function Leaderboard({
                       </div>
 
                       {/* Team image */}
-                      {team.image_url && (
-                        <div className="relative h-20 w-20 shrink-0 rounded overflow-hidden border border-border group-hover:border-foreground/20 transition-colors">
-                          <Image
-                            src={team.image_url}
-                            alt={team.name}
-                            fill
-                            sizes="80px"
-                            unoptimized
-                            className="object-cover"
-                          />
-                        </div>
-                      )}
+                      <TeamImage team={team} className="size-20" />
 
                       {/* Team name */}
                       <div className="flex-1 min-w-0">

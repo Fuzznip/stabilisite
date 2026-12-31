@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Shuffle } from "lucide-react";
+import { LayoutGrid, List, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { boardArt } from "@/lib/bingo";
+import { cn } from "@/lib/utils";
 import { BingoQueryProvider } from "./BingoQueryProvider";
 import PlatinumFrame from "./PlatinumFrame";
 import BingoBoard from "./BingoBoard";
+import BingoList from "./BingoList";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
 import RecentDrops from "./RecentDrops";
@@ -40,6 +43,9 @@ type BingoClientWrapperProps = {
   endDate: string;
   eventId: string;
 };
+
+/** Tailwind's lg, where the panel moves from under the board to beside it. */
+const BESIDE_BOARD = "(min-width: 64rem)";
 
 function formatTimeRemaining(endDate: string): string {
   const now = new Date();
@@ -88,11 +94,16 @@ function BingoContent({
   const [planTeamId, setPlanTeamId] = useState<string>();
   const [openTile, setOpenTile] = useState<Tile>();
   const [isWhatIf, setIsWhatIf] = useState(false);
+  const [view, setView] = useState<View>("board");
   // Picking teams in What if leaves the real board's pick alone.
   const selectedTeamId = isWhatIf ? planTeamId : realTeamId;
   // Kept when What if closes, so looking at the real board doesn't lose a plan.
   const [plans, setPlans] = useState<Record<string, Plan>>({});
   const panelRef = useRef<HTMLDivElement>(null);
+  const [panelMinHeight, setPanelMinHeight] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  const whatIfButtonRef = useRef<HTMLButtonElement>(null);
 
   const progressQueries = useQueries({
     queries: teams.map((team) => ({
@@ -108,11 +119,14 @@ function BingoContent({
   const selectedQuery = selectedTeam
     ? progressQueries[teams.indexOf(selectedTeam)]
     : undefined;
-  const levelsByTeam = new Map(
+  const progressByTeam = new Map(
     teams.flatMap((team, index) => {
       const progress = progressQueries[index].data;
-      return progress ? [[team.id, tileLevels(progress)] as const] : [];
+      return progress ? [[team.id, progress] as const] : [];
     }),
+  );
+  const levelsByTeam = new Map(
+    [...progressByTeam].map(([id, progress]) => [id, tileLevels(progress)]),
   );
 
   const { data: platinums } = useQuery({
@@ -164,18 +178,45 @@ function BingoContent({
       : [],
   );
 
-  // On a phone the panel sits under the board, so bring its title into view.
+  // Under the board, a change to the panel is easy to miss, so bring its title
+  // into view. Beside the board it's already there.
   const openTileId = openTile?.id;
   useEffect(() => {
     if (!openTileId && !isWhatIf) return;
+    if (window.matchMedia(BESIDE_BOARD).matches) return;
     panelRef.current
       ?.querySelector("h2")
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [openTileId, isWhatIf]);
 
+  // Going back to the list picks up where it was left.
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listScroll.current;
+  }, [view]);
+
+  function changeView(next: View) {
+    if (listRef.current) listScroll.current = listRef.current.scrollTop;
+    setView(next);
+  }
+
+  /** Stops a shorter panel from shortening the page and moving the board. */
+  function keepPageHeight() {
+    if (!panelRef.current) return;
+    const { top, bottom } = panelRef.current.getBoundingClientRect();
+    const below =
+      document.documentElement.scrollHeight - window.scrollY - bottom;
+    // Just enough for the page to still reach the bottom of the window.
+    setPanelMinHeight(Math.max(0, window.innerHeight - top - below));
+  }
+
+  function showTile(tile?: Tile) {
+    keepPageHeight();
+    setOpenTile(tile);
+  }
+
   function handleTileClick(tile: Tile) {
     if (!isWhatIf) {
-      setOpenTile(tile.id === openTile?.id ? undefined : tile);
+      showTile(tile.id === openTile?.id ? undefined : tile);
       return;
     }
     if (!selectedTeam || !levels) return;
@@ -208,9 +249,18 @@ function BingoContent({
   }
 
   function startWhatIf() {
-    setOpenTile(undefined);
+    showTile(undefined);
     setPlanTeamId(realTeamId ?? planTeamId ?? teams[0].id);
     setIsWhatIf(true);
+  }
+
+  function exitWhatIf() {
+    // Rendered right away, so the focus can go back to the button there.
+    flushSync(() => {
+      keepPageHeight();
+      setIsWhatIf(false);
+    });
+    whatIfButtonRef.current?.focus({ preventScroll: true });
   }
 
   const isEventOver = new Date(endDate) <= new Date();
@@ -228,28 +278,56 @@ function BingoContent({
         <div className="min-w-0">
           <div className="mb-2">
             <h1 className="text-4xl font-bold">{name}</h1>
-            <TimeRemaining endDate={endDate} />
+            <div className="flex items-end justify-between gap-4">
+              <TimeRemaining endDate={endDate} />
+              <ViewToggle view={view} onChange={changeView} />
+            </div>
           </div>
-          <PlatinumFrame
-            platinums={shownPlatinums}
-            teams={teams}
-            selectedTeamId={selectedTeamId}
-            onPlan={isWhatIf ? handlePlatinumPlan : undefined}
-          >
-            <BingoBoard
+          {view === "list" ? (
+            <BingoList
+              ref={listRef}
               tiles={tiles}
-              art={boardArt(startDate)}
-              progress={selectedQuery?.data}
+              teams={teams}
+              progressByTeam={progressByTeam}
+              isLoading={progressQueries.some((query) => query.isLoading)}
+              selectedTeamId={selectedTeamId}
               levels={levels}
-              isLoading={selectedQuery?.isLoading ?? false}
+              platinums={shownPlatinums}
               openTileId={openTileId}
-              platinumTiles={platinumTiles}
               onTileClick={handleTileClick}
+              onPlan={isWhatIf ? handlePlatinumPlan : undefined}
               isWhatIf={isWhatIf}
             />
-          </PlatinumFrame>
+          ) : (
+            <PlatinumFrame
+              platinums={shownPlatinums}
+              teams={teams}
+              selectedTeamId={selectedTeamId}
+              onPlan={isWhatIf ? handlePlatinumPlan : undefined}
+            >
+              <BingoBoard
+                tiles={tiles}
+                art={boardArt(startDate)}
+                progress={selectedQuery?.data}
+                levels={levels}
+                isLoading={selectedQuery?.isLoading ?? false}
+                openTileId={openTileId}
+                platinumTiles={platinumTiles}
+                onTileClick={handleTileClick}
+                isWhatIf={isWhatIf}
+              />
+            </PlatinumFrame>
+          )}
         </div>
-        <div ref={panelRef} className="mt-6 min-w-0 lg:row-span-2 lg:mt-2">
+        <div
+          ref={panelRef}
+          className="mt-6 min-w-0 lg:row-span-2 lg:mt-2 lg:min-h-(--panel-min-height)"
+          style={
+            {
+              "--panel-min-height": `${panelMinHeight}px`,
+            } as React.CSSProperties
+          }
+        >
           {isWhatIf ? (
             <WhatIfPanel
               projected={teams.map((team) => ({
@@ -271,7 +349,7 @@ function BingoContent({
               isReady={levelsByTeam.size === teams.length}
               onTeamSelect={setPlanTeamId}
               onReset={() => setPlans({})}
-              onExit={() => setIsWhatIf(false)}
+              onExit={exitWhatIf}
             />
           ) : openTile ? (
             <TilePanel
@@ -279,7 +357,7 @@ function BingoContent({
               teams={teams}
               selectedTeamId={selectedTeamId}
               onTeamSelect={setRealTeamId}
-              onClose={() => setOpenTile(undefined)}
+              onClose={() => showTile(undefined)}
             />
           ) : (
             <>
@@ -303,6 +381,7 @@ function BingoContent({
               />
               {teams.length > 0 && (
                 <Button
+                  ref={whatIfButtonRef}
                   variant="outline"
                   size="lg"
                   className="mt-4 w-full text-base"
@@ -320,6 +399,48 @@ function BingoContent({
         </div>
       </div>
       <DropToaster teams={teams} eventId={eventId} />
+    </div>
+  );
+}
+
+const VIEWS = [
+  { id: "board", label: "Board view", Icon: LayoutGrid },
+  { id: "list", label: "List view", Icon: List },
+] as const;
+
+type View = (typeof VIEWS)[number]["id"];
+
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: View;
+  onChange: (view: View) => void;
+}): React.ReactElement {
+  return (
+    // Taller than the line it's on, so it reaches up beside the title, which
+    // has no room for it on a phone.
+    <div className="flex sm:-mt-2 shrink-0 rounded-lg border bg-card p-0.5">
+      {VIEWS.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={label}
+          aria-pressed={view === id}
+          title={label}
+          onClick={() => onChange(id)}
+          className={cn(
+            // The hidden edge makes it 44px to tap.
+            "relative grid h-7.5 w-10 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-2",
+            "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            view === id
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <Icon aria-hidden className="size-4.5" />
+        </button>
+      ))}
     </div>
   );
 }

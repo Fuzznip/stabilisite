@@ -19,7 +19,8 @@ export function SidePanel({
     <section>
       <h2
         className={cn(
-          "scroll-mt-24 text-2xl font-bold text-foreground",
+          // Clear of the phone's bottom bar, with a bit of the card showing.
+          "scroll-mt-24 scroll-mb-44 text-2xl font-bold text-foreground",
           // Keeps the card level with the board, as if there were a subtitle.
           !subtitle && "mb-2 lg:mt-7",
         )}

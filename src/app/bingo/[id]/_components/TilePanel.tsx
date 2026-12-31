@@ -371,7 +371,9 @@ function ItemRow({
   const [expanded, setExpanded] = useState(false);
   // What the team already has comes first, so a long list never hides it.
   const sorted = [...items].sort(
-    (a, b) => Number(b.quantity > 0) - Number(a.quantity > 0),
+    (a, b) =>
+      Number(showProgress && b.quantity > 0) -
+      Number(showProgress && a.quantity > 0),
   );
   const isLong = items.length > ITEMS_SHOWN + 1;
   const shown = isLong && !expanded ? sorted.slice(0, ITEMS_SHOWN) : sorted;

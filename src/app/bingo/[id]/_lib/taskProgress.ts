@@ -2,6 +2,8 @@ import type {
   ChallengeProgress,
   ChallengeStatus,
   ChallengeStatusProof,
+  TaskProgress,
+  TileProgress,
   Trigger,
 } from "@/lib/types/v2";
 
@@ -23,9 +25,21 @@ function buildTree(flat: FlatGoal[], parentId: string | null = null): Goal[] {
   return flat
     .filter((goal) => goal.parentId === parentId)
     .map((goal) => ({ ...goal, children: buildTree(flat, goal.id) }))
-    .sort((a, b) =>
-      (a.trigger?.name ?? "").localeCompare(b.trigger?.name ?? ""),
-    );
+    .sort((a, b) => sortName(a).localeCompare(sortName(b)));
+}
+
+/** A group goes by its items' names, so it's in the same place everywhere. */
+function sortName({ trigger, children }: Goal): string {
+  if (trigger) return `${trigger.name} ${trigger.source ?? ""}`;
+  // The space puts groups first.
+  return ` ${children.map(sortName).join(" ")}`;
+}
+
+/** A tile's tasks in the order they were made, as tile details lists them. */
+export function sortedTasks(tile: TileProgress): TaskProgress[] {
+  return [...tile.tasks].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
 }
 
 /** From the team progress endpoint. */
@@ -73,6 +87,40 @@ export function itemProgress(
     state: (repeats ? goal : item).completed ? "done" : "started",
     count: repeats ? item.quantity : undefined,
   };
+}
+
+type ItemState = ReturnType<typeof itemProgress>["state"];
+
+/** A goal's items with what they count towards, in tile details' order. */
+function goalItems(goal: Goal): { item: Goal; goal: Goal }[] {
+  if (!goal.children.length) return [{ item: goal, goal }];
+  const isGroup = (part: Goal) =>
+    part.children.length > 0 || (part.required ?? 1) > 1;
+  const groups = goal.children.filter(isGroup);
+  const items = goal.children.filter((child) => !isGroup(child));
+  return [
+    ...groups.flatMap(goalItems),
+    ...items.map((item) => ({ item, goal })),
+  ];
+}
+
+/** Each different trigger of a task once, those with progress first. */
+export function taskTriggers(
+  goals: Goal[],
+): { trigger: Trigger; state: ItemState }[] {
+  const order: ItemState[] = ["done", "started", "none"];
+  const found = new Map<string, { trigger: Trigger; state: ItemState }>();
+  for (const { item, goal } of goals.flatMap(goalItems)) {
+    if (!item.trigger) continue;
+    const { state } = itemProgress(item, goal);
+    const seen = found.get(item.trigger.id);
+    if (!seen) found.set(item.trigger.id, { trigger: item.trigger, state });
+    else if (order.indexOf(state) < order.indexOf(seen.state))
+      seen.state = state;
+  }
+  return [...found.values()].sort(
+    (a, b) => Number(a.state === "none") - Number(b.state === "none"),
+  );
 }
 
 export type Progress = { have: number; need: number };
