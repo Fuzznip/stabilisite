@@ -43,6 +43,8 @@ type PlayerBreakdownDialogProps = {
   title: string;
   total?: number;
   iconSize?: number;
+  /** What opens it, instead of the eye icon. */
+  trigger?: React.ReactElement;
 };
 
 type PlayerStats = {
@@ -56,6 +58,7 @@ export function PlayerBreakdownDialog({
   title,
   total,
   iconSize = 6,
+  trigger,
 }: PlayerBreakdownDialogProps) {
   const [page, setPage] = useState(0);
 
@@ -107,9 +110,11 @@ export function PlayerBreakdownDialog({
   return (
     <Dialog onOpenChange={(open) => { if (!open) setPage(0); }}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="View player breakdown">
-          <Eye aria-hidden className={ICON_SIZES[iconSize] ?? "size-5"} />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon" aria-label="View player breakdown">
+            <Eye aria-hidden className={ICON_SIZES[iconSize] ?? "size-5"} />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>

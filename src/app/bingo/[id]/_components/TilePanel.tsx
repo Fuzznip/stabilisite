@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Eye } from "lucide-react";
+import { PlayerBreakdownDialog } from "@/components/PlayerBreakdownDialog";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
 import { Button } from "@/components/ui/button";
 import { InfoTip, useCanHover } from "@/components/ui/info-tip";
@@ -15,7 +16,6 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
-  ChallengeStatus,
   Task,
   TeamProgress,
   TeamWithMembers,
@@ -34,7 +34,6 @@ import { BackButton, SidePanel } from "./SidePanel";
 
 /** Longer lists show this many until they're expanded. */
 const ITEMS_SHOWN = 14;
-const HELPERS_SHOWN = 3;
 
 export default function TilePanel({
   tile,
@@ -135,6 +134,30 @@ function proofImages(item: Goal) {
   );
 }
 
+/** Who did how much of an item. */
+function playerCounts(item: Goal) {
+  const counts = (item.proofs ?? []).flatMap(({ action, created_at }) =>
+    action
+      ? [
+          {
+            id: action.id,
+            playerName: action.player?.runescape_name ?? null,
+            quantity: action.quantity,
+            created_at,
+          },
+        ]
+      : [],
+  );
+  return [...new Map(counts.map((count) => [count.id, count])).values()];
+}
+
+/** An item's name, saying what's counted if it isn't a drop. */
+function countName({ trigger }: Goal): string {
+  const name = trigger?.name ?? "Unknown";
+  const unit = { KC: " KC", SKILL: " XP" }[trigger?.type as string] ?? "";
+  return name.endsWith(unit) ? name : name + unit;
+}
+
 function TaskSection({
   task,
   number,
@@ -160,7 +183,7 @@ function TaskSection({
       <p className="text-sm text-muted-foreground">Task {number}</p>
       <h4 className="mb-2 text-lg leading-snug font-bold">{task.name}</h4>
       {/* Keyed so another team's proofs start from the first picture. */}
-      <div key={`items-${selectedTeamId}`} className="flex flex-col gap-2">
+      <div key={selectedTeamId} className="flex flex-col gap-2">
         {goals.map((goal, index) => (
           <div key={goal.id} className="flex flex-col gap-2">
             {index > 0 && (
@@ -184,13 +207,6 @@ function TaskSection({
           />
         ))}
       </div>
-      {selected && (
-        <Helpers
-          key={selected.id}
-          statuses={statusesFor(selected)}
-          teamName={selected.name}
-        />
-      )}
     </li>
   );
 }
@@ -291,7 +307,16 @@ function GoalItems({
   const items = parts.filter((part) => !isGroup(part));
 
   if (!groups.length) {
-    return <ItemRow label={label} items={items} showProgress={showProgress} />;
+    // With one item, the goal's amount is how many of it to get.
+    const isOnlyItem = items.length === 1 && items[0].value === 1;
+    return (
+      <ItemRow
+        label={label}
+        items={items}
+        needed={isOnlyItem ? goal.required : null}
+        showProgress={showProgress}
+      />
+    );
   }
   return (
     <div className="flex flex-col gap-2">
@@ -332,10 +357,12 @@ function GoalItems({
 function ItemRow({
   label,
   items,
+  needed,
   showProgress,
 }: {
   label: string;
   items: Goal[];
+  needed?: number | null;
   showProgress: boolean;
 }): React.ReactElement {
   const [expanded, setExpanded] = useState(false);
@@ -353,7 +380,12 @@ function ItemRow({
         </span>
       )}
       {shown.map((item) => (
-        <Item key={item.id} item={item} showProgress={showProgress} />
+        <Item
+          key={item.id}
+          item={item}
+          needed={needed}
+          showProgress={showProgress}
+        />
       ))}
       {isLong && (
         <Button
@@ -371,26 +403,38 @@ function ItemRow({
 
 function Item({
   item,
+  needed,
   showProgress,
 }: {
   item: Goal;
+  /** How many the team has to get, if only this item counts. */
+  needed?: number | null;
   showProgress: boolean;
 }): React.ReactElement {
   const name = item.trigger?.name ?? "Unknown";
   const got = showProgress && item.quantity > 0;
   const times = showProgress ? completions(item) : 0;
   const canHover = useCanHover();
-  const images = got ? proofImages(item) : [];
+  const isDrop = !["KC", "SKILL", "CHAT"].includes(item.trigger?.type ?? "");
+  const images = got && isDrop ? proofImages(item) : [];
+  const counts = got && !images.length ? playerCounts(item) : [];
+  const isClickable = images.length + counts.length > 0;
   const box = (
     <button
       type="button"
-      aria-label={images.length ? `Proof for ${name}` : undefined}
+      aria-label={
+        images.length
+          ? `Proof for ${name}`
+          : counts.length
+            ? `Counts for ${countName(item)}`
+            : undefined
+      }
       className={cn(
         "group relative grid h-11.5 min-w-11.5 shrink-0 place-items-center rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         got
           ? "border-emerald-500 shadow-md shadow-emerald-500/20"
           : "border-foreground/20",
-        images.length > 0
+        isClickable
           ? "cursor-pointer transition-colors hover:border-emerald-300"
           : "cursor-default",
       )}
@@ -407,7 +451,7 @@ function Item({
       ) : (
         <span className="px-2 text-sm">{name}</span>
       )}
-      {images.length > 0 && (
+      {isClickable && (
         <span
           aria-hidden
           className="absolute inset-0 grid place-items-center rounded-md bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -427,77 +471,35 @@ function Item({
     </button>
   );
 
-  if (!images.length) {
+  if (!isClickable) {
     return (
       <InfoTip className="text-sm" content={name}>
         {box}
       </InfoTip>
     );
   }
+  const dialog = (trigger: React.ReactElement) =>
+    images.length ? (
+      <ProofImageDialog images={images} title={name} trigger={trigger} />
+    ) : (
+      <PlayerBreakdownDialog
+        proofs={counts}
+        title={countName(item)}
+        total={needed && needed > 1 ? needed : undefined}
+        trigger={trigger}
+      />
+    );
   // No tip on a touch screen: it would get in the way of the tap.
-  if (!canHover) {
-    return <ProofImageDialog images={images} title={name} trigger={box} />;
-  }
+  if (!canHover) return dialog(box);
   return (
     <Tooltip>
-      <ProofImageDialog
-        images={images}
-        title={name}
-        trigger={<TooltipTrigger asChild>{box}</TooltipTrigger>}
-      />
+      {dialog(<TooltipTrigger asChild>{box}</TooltipTrigger>)}
       <TooltipContent
         showArrow={false}
         className="w-fit max-w-80 border bg-background px-3 py-1.5 text-sm text-foreground"
       >
-        {name}. Click for proof.
+        {name}. Click for {images.length ? "proof" : "counts"}.
       </TooltipContent>
     </Tooltip>
-  );
-}
-
-function Helpers({
-  statuses,
-  teamName,
-}: {
-  statuses: ChallengeStatus[];
-  teamName: string;
-}): React.ReactElement | null {
-  const [expanded, setExpanded] = useState(false);
-  // One drop can count towards several goals, but was only one drop.
-  const actions = new Map(
-    statuses
-      .flatMap((status) => status.proofs ?? [])
-      .flatMap(({ action }) => (action?.player ? [[action.id, action]] : [])),
-  );
-  const totals = new Map<string, number>();
-  for (const { player, quantity } of actions.values()) {
-    const name = player?.runescape_name ?? "Unknown";
-    totals.set(name, (totals.get(name) ?? 0) + quantity);
-  }
-  const helpers = [...totals].sort(([, a], [, b]) => b - a);
-  if (!helpers.length) return null;
-  const shown = expanded ? helpers : helpers.slice(0, HELPERS_SHOWN);
-
-  return (
-    <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 text-sm">
-      <span className="text-muted-foreground">{teamName}:</span>
-      {shown.map(([player, quantity]) => (
-        <span key={player} className="leading-7 tabular-nums">
-          {player} {formatAmount(quantity)}
-        </span>
-      ))}
-      {helpers.length > HELPERS_SHOWN && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="min-h-7 cursor-pointer text-muted-foreground hover:text-foreground"
-        >
-          {expanded
-            ? "Show fewer"
-            : `and ${helpers.length - HELPERS_SHOWN} more`}
-        </button>
-      )}
-    </div>
   );
 }
