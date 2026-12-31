@@ -113,26 +113,29 @@ function PlatinumBadge({
     <Popover>
       <PopoverTrigger
         aria-label={`${lineLabel(platinum)} platinum${team ? `, ${label.toLowerCase()} for ${team.name}` : ""}`}
-        className="grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        title={platinum.name}
+        className="group grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           className={cn(
-            "grid size-9 place-items-center rounded-full p-[3px]",
+            "grid size-10 place-items-center rounded-full p-[3px] shadow-[0_2px_6px_#0008] transition-[scale,box-shadow] duration-150 group-hover:scale-110 group-active:scale-95! motion-reduce:scale-100!",
             status === "unlocked" && "bg-platinum",
             status === "awarded" &&
               "bg-[linear-gradient(135deg,#fff,#c3cdf0_45%,#eef6ff_60%,#a9b4de)] shadow-[0_0_12px_3px_var(--color-platinum-glow)]",
+            // Open, it stands out the way an open tile does.
+            "group-data-[state=open]:scale-107 group-data-[state=open]:shadow-[0_0_0_3px_var(--color-foreground)]",
           )}
           style={
             status === "locked"
               ? {
-                  background: `conic-gradient(var(--color-muted-foreground) ${(silver / needed) * 100}%, var(--color-border) 0)`,
+                  background: `conic-gradient(var(--color-foreground) ${(silver / needed) * 100}%, color-mix(in oklab, var(--color-foreground) 35%, var(--color-muted)) 0)`,
                 }
               : undefined
           }
         >
           <span
             className={cn(
-              "grid size-full place-items-center rounded-full bg-background text-muted-foreground",
+              "grid size-full place-items-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-[color-mix(in_oklab,var(--color-foreground)_25%,var(--color-muted))]",
               status === "unlocked" && "text-platinum",
             )}
           >

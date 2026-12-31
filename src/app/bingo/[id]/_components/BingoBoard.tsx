@@ -115,14 +115,14 @@ function BoardTile({
     .join(", ");
 
   const className = cn(
-    "group relative block min-w-0 cursor-pointer overflow-hidden rounded-[1.1cqw] text-left transition-[scale,background-color] duration-150 hover:z-10 hover:bg-white/20",
+    "group relative block min-w-0 cursor-pointer overflow-hidden rounded-[1.1cqw] text-left transition-[scale,background-color] duration-150 hover:z-10 hover:bg-white/20 active:scale-95 motion-reduce:scale-100!",
     "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
     !hasArt && "rounded-none border-2 border-bingo-grid",
     isPlatinum &&
       "z-10 shadow-[0_0_0_3px_#fff,0_0_18px_6px_var(--color-platinum-glow)]",
     isPlanned && "outline-3 -outline-offset-3 outline-dashed outline-[#ffd54a]",
     isOpen &&
-      "z-20 scale-107 bg-[#07303b]/80 shadow-[0_0_0_4px_#fff,0_10px_30px_#000a] hover:bg-[#07303b]/80 motion-reduce:scale-100",
+      "z-20 scale-107 bg-[#07303b]/80 shadow-[0_0_0_4px_#fff,0_10px_30px_#000a] hover:bg-[#07303b]/80",
   );
 
   const content = (
