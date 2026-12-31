@@ -53,17 +53,15 @@ export default function TeamStats({
           <tr>
             <td />
             {MEDALS.map((medal) => (
-              <th key={medal} scope="col" className="pb-1 text-sm font-medium">
-                <span className="flex items-center justify-center gap-1">
-                  <Image
-                    src={`/${medal.toLowerCase()}_medal.png`}
-                    alt=""
-                    width={15}
-                    height={20}
-                    className="h-5 w-auto"
-                  />
-                  {medal}
-                </span>
+              <th key={medal} scope="col" className="pb-1">
+                <Image
+                  src={`/${medal.toLowerCase()}_medal.png`}
+                  alt={medal}
+                  title={medal}
+                  width={18}
+                  height={24}
+                  className="mx-auto h-6 w-auto"
+                />
               </th>
             ))}
           </tr>
