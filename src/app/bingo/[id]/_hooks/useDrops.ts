@@ -5,11 +5,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Drop, TeamDropsPage } from "@/lib/types/drop";
-import { DROPS_PAGE_SIZE } from "@/lib/bingo";
+import { DROP_TYPES, DROPS_PAGE_SIZE } from "@/lib/bingo";
 
 const POLL_MS = 15_000;
-// Everything but XP, which arrives for the whole clan at once.
-const LIVE_TYPES = ["DROP", "LOOT", "PET", "KC", "CHAT"];
+const HISTORY_REFETCH_MS = 60_000;
 
 async function fetchFeed<T>(
   eventId: string,
@@ -50,13 +49,14 @@ async function fetchHistory(
   }
 }
 
-/** Calls onDrop, oldest first, for each drop that arrives while the page is open. */
+/** Calls onDrop, oldest first, for each item drop that arrives while the page is
+ *  open. Only those are asked for, so lots of KC can't crowd one out. */
 export function useLiveDrops(eventId: string, onDrop: (drop: Drop) => void) {
   const queryClient = useQueryClient();
   const seen = useRef<Set<string> | null>(null);
   const { data } = useQuery({
     queryKey: ["live-drops", eventId],
-    queryFn: () => fetchFeed<Drop[]>(eventId, LIVE_TYPES),
+    queryFn: () => fetchFeed<Drop[]>(eventId, DROP_TYPES),
     refetchInterval: POLL_MS,
   });
 
@@ -88,6 +88,10 @@ export function useDropHistory(
     queryFn: ({ pageParam }) => fetchHistory(eventId, types, teamId, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.next ?? undefined,
+    // New item drops refresh the list as they arrive. Nothing else does.
+    refetchInterval: types.every((type) => DROP_TYPES.includes(type))
+      ? false
+      : HISTORY_REFETCH_MS,
     enabled,
   });
 }

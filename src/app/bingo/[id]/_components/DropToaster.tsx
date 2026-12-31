@@ -70,8 +70,6 @@ export default function DropToaster({
                         (word) => word.charAt(0).toUpperCase() + word.slice(1),
                       )
                       .join(" ")}
-
-                    {drop.type === "KC" && " KC"}
                   </div>
                   <DropToasterDate drop={drop} />
                 </div>

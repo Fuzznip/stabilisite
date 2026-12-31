@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown } from "lucide-react";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
+import { DROP_TYPES } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
 import { TeamImage } from "./TeamImage";
 import { useDropHistory } from "../_hooks/useDrops";
@@ -23,7 +24,7 @@ import { TeamWithMembers } from "@/lib/types/v2";
 import Image from "next/image";
 
 const FILTERS = [
-  { label: "Drop", types: ["DROP", "LOOT", "PET"] },
+  { label: "Drop", types: DROP_TYPES },
   { label: "KC", types: ["KC"] },
   { label: "Skill", types: ["SKILL", "CHAT"] },
 ];
