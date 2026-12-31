@@ -1,16 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import Image from "next/image";
 
 function BingoBoardSkeleton() {
   return (
     <div className="w-full max-w-[90vw] sm:max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)] flex justify-center relative bg-background rounded-md border-2 border-bingo-grid">
-      <Image
-        src="/bingo_bg.png"
-        alt=""
-        className="absolute inset-0 object-fill opacity-20 z-10"
-        fill
-      />
       <div className="grid grid-cols-5 grid-auto-rows-[1fr] gap-0 w-full z-10">
         {Array.from({ length: 25 }).map((_, i) => (
           <div

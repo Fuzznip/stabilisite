@@ -613,9 +613,7 @@ export function TilePage({
   const [activeTab, setActiveTab] = useState("task1");
 
   // Tasks are already in the correct order from the API
-  const sortedTasks = tile.tasks.sort((taskA, taskB) =>
-    taskB.created_at.localeCompare(taskA.created_at),
-  );
+  const sortedTasks = tile.tasks;
 
   // Memoize tab content to avoid recalculating on every render
   const tabContents = useMemo(() => {
