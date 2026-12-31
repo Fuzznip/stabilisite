@@ -4,13 +4,21 @@ import Image from "next/image";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Award, Users } from "lucide-react";
-import { TeamWithMembers } from "@/lib/types/v2";
+import { Trophy, Award } from "lucide-react";
+import {
+  PlayerActions,
+  TeamStats,
+} from "@/components/event-leaderboard/TeamActivity";
+import { TeamPlayerBreakdown, TeamWithMembers } from "@/lib/types/v2";
 import { BackButton, SidePanel } from "./SidePanel";
 
 type LeaderboardProps = {
   teams: TeamWithMembers[];
   selectedTeamId?: string;
+  /** The selected team's headline numbers, once they're known. */
+  stats?: { label: string; value: string }[];
+  /** What the selected team's players have done, for those who did anything. */
+  activePlayers: TeamPlayerBreakdown["players"];
   onTeamSelect: (teamId: string | undefined) => void;
 };
 
@@ -46,6 +54,8 @@ const getRankBadge = (rank: number) => {
 export default function Leaderboard({
   teams,
   selectedTeamId,
+  stats,
+  activePlayers,
   onTeamSelect,
 }: LeaderboardProps) {
   const selectedTeam = selectedTeamId
@@ -55,6 +65,18 @@ export default function Leaderboard({
   const selectedTeamRank = selectedTeam
     ? teams.findIndex((t) => t.id === selectedTeamId) + 1
     : 0;
+
+  // Whoever has done something first, then the rest of the team.
+  const byName = (a: { player_name: string }, b: { player_name: string }) =>
+    a.player_name.localeCompare(b.player_name);
+  const active = new Set(activePlayers.map((p) => p.player_name));
+  const players = [
+    ...[...activePlayers].sort(byName),
+    ...(selectedTeam?.members ?? [])
+      .filter((member) => !active.has(member))
+      .map((member) => ({ player_name: member, actions: [] }))
+      .sort(byName),
+  ];
 
   return (
     <SidePanel
@@ -120,24 +142,9 @@ export default function Leaderboard({
               </div>
             </div>
 
-            {/* Members section */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  Team Members ({selectedTeam.members.length})
-                </h4>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {selectedTeam.members.map((member) => (
-                  <div
-                    key={member}
-                    className="px-3 py-2 rounded-md bg-muted/40 border border-border/50 text-sm font-medium truncate hover:bg-muted/60 transition-colors"
-                  >
-                    {member}
-                  </div>
-                ))}
-              </div>
+            {stats && <TeamStats stats={stats} />}
+            <div className="flex-1 overflow-y-auto" tabIndex={0}>
+              <PlayerActions players={players} />
             </div>
           </CardContent>
         ) : (

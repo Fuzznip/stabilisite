@@ -6,6 +6,8 @@ import {
   Event,
   EventWithDetails,
   Platinum,
+  TeamPlayerBreakdown,
+  Tile,
   TileProgressResponse,
   TileWithTasks,
 } from "../types/v2";
@@ -93,4 +95,54 @@ export async function getTileProgress(
   });
   if (!res.ok) throw new Error(`Tile progress responded ${res.status}`);
   return res.json();
+}
+
+/** What each player has done towards the board's tiles, by team. The backend
+ *  only has this per tile, so it's added up from all of them. */
+export async function getBingoPlayerActions(
+  tiles: Tile[],
+): Promise<Pick<TeamPlayerBreakdown, "team_id" | "players">[]> {
+  const progress: TileProgressResponse[] = [];
+  // A few at a time, to go easy on the backend.
+  for (let i = 0; i < tiles.length; i += 5) {
+    const batch = tiles.slice(i, i + 5).map((tile) => getTileProgress(tile.id));
+    progress.push(...(await Promise.all(batch)));
+  }
+
+  const teams = new Map<
+    string,
+    Map<string, Map<string, TeamPlayerBreakdown["players"][0]["actions"][0]>>
+  >();
+  const seen = new Set<string>();
+  for (const team of progress.flatMap((tile) => tile.teams)) {
+    const players = teams.get(team.id) ?? new Map();
+    teams.set(team.id, players);
+    for (const { proofs, trigger } of team.challenge_statuses) {
+      for (const { action } of proofs ?? []) {
+        // One drop can count towards several tasks, but was only one drop.
+        if (!action?.player || seen.has(action.id)) continue;
+        seen.add(action.id);
+        const name = action.player.runescape_name;
+        const actions = players.get(name) ?? new Map();
+        players.set(name, actions);
+        const key = `${action.type}-${action.name.toLowerCase()}`;
+        const entry = actions.get(key) ?? {
+          name: action.name,
+          source: null,
+          type: action.type,
+          img_path: trigger?.img_path ?? null,
+          quantity: 0,
+        };
+        entry.quantity += action.quantity;
+        actions.set(key, entry);
+      }
+    }
+  }
+  return [...teams].map(([team_id, players]) => ({
+    team_id,
+    players: [...players].map(([player_name, actions]) => ({
+      player_name,
+      actions: [...actions.values()].sort((a, b) => b.quantity - a.quantity),
+    })),
+  }));
 }

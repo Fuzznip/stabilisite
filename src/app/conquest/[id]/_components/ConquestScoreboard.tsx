@@ -9,6 +9,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  PlayerActions,
+  TeamStats,
+} from "@/components/event-leaderboard/TeamActivity";
 import type {
   ConquestRegion,
   ConquestTerritory,
@@ -410,86 +414,19 @@ function TeamDetail({
       </Collapsible>
 
       {/* Score breakdown */}
-      <div
-        className="grid grid-cols-3"
-        style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
-      >
-        {[
+      <TeamStats
+        color={color}
+        stats={[
           { label: "Territories", value: territoriesHeld },
           { label: "Regions", value: ownedRegions.length },
           { label: "Tasks", value: `${uniqueTasks}/${TOTAL_TASKS}` },
-        ].map(({ label, value }, i) => (
-          <div
-            key={label}
-            className="flex flex-col items-center py-3 gap-0.5"
-            style={{
-              borderRight:
-                i < 2 ? "1px solid rgba(255,255,255,0.06)" : undefined,
-            }}
-          >
-            <div
-              className="text-xl font-semibold tabular-nums leading-none"
-              style={{ color }}
-            >
-              {value}
-            </div>
-            <div className="text-[0.6rem] uppercase text-muted-foreground font-mono">
-              {label}
-            </div>
-          </div>
-        ))}
-      </div>
+        ]}
+      />
 
       {/* Scrollable players + actions */}
       <div className="flex-1 overflow-y-auto">
         {teamData && teamData.players.length > 0 ? (
-          <div className="divide-y divide-white/[0.04]">
-            {teamData.players.map((player) => (
-              <div key={player.player_name} className="pt-2.5 pb-1.5">
-                <div className="flex items-center gap-1.5 px-4 mb-1.5">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ background: color }}
-                  />
-                  <span className="text-base font-semibold">
-                    {player.player_name}
-                  </span>
-                </div>
-                {player.actions.map((action) => (
-                  <div
-                    key={action.name}
-                    className="flex items-center gap-2 px-4 pl-8 py-1"
-                  >
-                    <div
-                      className="size-10 rounded shrink-0 overflow-hidden flex items-center justify-center bg-white/[0.04] border border-white/[0.08]"
-                    >
-                      {action.img_path ? (
-                        <Image
-                          src={action.img_path}
-                          alt={action.name}
-                          width={40}
-                          height={40}
-                          unoptimized
-                          className="object-contain p-0.5"
-                        />
-                      ) : (
-                        <div className="size-1.5 rounded-full bg-white/20" />
-                      )}
-                    </div>
-                    <span className="text-sm text-muted-foreground flex-1 truncate">
-                      {action.name}
-                    </span>
-                    <span
-                      className="text-sm font-mono tabular-nums shrink-0"
-                      style={{ color }}
-                    >
-                      {action.quantity.toLocaleString()}×
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          <PlayerActions players={teamData.players} color={color} />
         ) : (
           <div className="py-8 text-center text-xs text-muted-foreground/40">
             No activity yet

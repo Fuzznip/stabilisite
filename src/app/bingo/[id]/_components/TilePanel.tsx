@@ -59,28 +59,45 @@ export default function TilePanel({
     .flatMap((team) => team.challenge_statuses.flatMap(proofImages));
 
   return (
-    <SidePanel title={tile.name} subtitle="Each task is worth 3 points">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <BackButton onClick={onClose}>
-          Back to {selectedTeam?.name ?? "leaderboard"}
-        </BackButton>
-        <ProofImageDialog
-          // Starts from the first picture again for another tile or team.
-          key={`${tile.id}-${selectedTeamId}`}
-          images={[...new Map(proofs.map((p) => [p.src, p])).values()].sort(
-            (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
+    <SidePanel title="Tile details">
+      <div className="border-b p-4">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <BackButton onClick={onClose}>
+            Back to {selectedTeam?.name ?? "leaderboard"}
+          </BackButton>
+          <ProofImageDialog
+            // Starts from the first picture again for another tile or team.
+            key={`${tile.id}-${selectedTeamId}`}
+            images={[...new Map(proofs.map((p) => [p.src, p])).values()].sort(
+              (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
+            )}
+            title={tile.name}
+            trigger={
+              <Button
+                variant="link"
+                size="sm"
+                className="px-0 text-stability-accent"
+              >
+                Proof screenshots
+              </Button>
+            }
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          {tile.img_src && (
+            <Image
+              src={tile.img_src}
+              alt=""
+              width={64}
+              height={64}
+              unoptimized
+              className="size-16 shrink-0 object-contain"
+            />
           )}
-          title={tile.name}
-          trigger={
-            <Button
-              variant="link"
-              size="sm"
-              className="px-0 text-stability-accent"
-            >
-              Proof screenshots
-            </Button>
-          }
-        />
+          <h3 className="min-w-0 text-2xl font-bold break-words">
+            {tile.name}
+          </h3>
+        </div>
       </div>
       {data ? (
         <ol className="divide-y divide-border">
@@ -152,7 +169,7 @@ function TaskSection({
   return (
     <li className="@container p-4">
       <p className="text-sm text-muted-foreground">Task {number}</p>
-      <h3 className="mb-2 text-lg leading-snug font-bold">{task.name}</h3>
+      <h4 className="mb-2 text-lg leading-snug font-bold">{task.name}</h4>
       <div className="flex flex-col gap-2">
         {goals.map((goal, index) => (
           <div key={goal.id} className="flex flex-col gap-2">

@@ -24,6 +24,7 @@ import {
 } from "../_lib/whatIf";
 import {
   Platinum,
+  TeamPlayerBreakdown,
   TeamProgressResponse,
   TeamWithMembers,
   Tile,
@@ -125,6 +126,17 @@ function BingoContent({
     queryFn: () => fetchJson<Platinum[]>(`/api/bingo/platinums/${eventId}`),
     initialData: initialPlatinums,
     enabled: initialPlatinums.length > 0,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+
+  const { data: playerActions } = useQuery({
+    queryKey: ["bingo-player-actions", eventId],
+    queryFn: () =>
+      fetchJson<Pick<TeamPlayerBreakdown, "team_id" | "players">[]>(
+        `/api/bingo/player-actions/${eventId}`,
+      ),
+    enabled: Boolean(realTeamId),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
@@ -280,6 +292,30 @@ function BingoContent({
               <Leaderboard
                 teams={teams}
                 selectedTeamId={selectedTeamId}
+                stats={
+                  levels && [
+                    {
+                      label: "Medals",
+                      value: `${levels.filter(Boolean).length}/${levels.length}`,
+                    },
+                    {
+                      label: "Tasks",
+                      value: `${levels.reduce((sum, level) => sum + level, 0)}/${levels.length * 3}`,
+                    },
+                    ...(platinums.length
+                      ? [
+                          {
+                            label: "Platinums",
+                            value: `${platinums.filter((p) => p.teams[selectedTeamId ?? ""]?.awarded).length}/${platinums.length}`,
+                          },
+                        ]
+                      : []),
+                  ]
+                }
+                activePlayers={
+                  playerActions?.find((t) => t.team_id === selectedTeamId)
+                    ?.players ?? []
+                }
                 onTeamSelect={setRealTeamId}
               />
               {teams.length > 0 && (
