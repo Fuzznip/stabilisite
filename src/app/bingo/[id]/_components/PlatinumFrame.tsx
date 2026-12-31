@@ -1,4 +1,5 @@
-import { Check, Gem, Lock, LockOpen } from "lucide-react";
+import Image from "next/image";
+import { Check, Lock, LockOpen } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -18,7 +19,7 @@ type Status = "locked" | "unlocked" | "awarded";
 const STATUS = {
   locked: { label: "Locked", Icon: Lock },
   unlocked: { label: "Unlocked", Icon: LockOpen },
-  awarded: { label: "Achieved", Icon: Gem },
+  awarded: { label: "Achieved", Icon: Check },
 } as const;
 
 function statusOf(state?: PlatinumTeamState): Status {
@@ -104,9 +105,7 @@ function PlatinumBadge({
   const state = selectedTeamId ? platinum.teams[selectedTeamId] : undefined;
   const team = teams.find((t) => t.id === selectedTeamId);
   const status = statusOf(state);
-  const { label } = STATUS[status];
-  // With no team picked, it just marks where the platinums are.
-  const Icon = team ? STATUS[status].Icon : Gem;
+  const { label, Icon } = STATUS[status];
   const needed = platinum.tile_indices.length;
   const silver = state?.silver_tiles ?? 0;
 
@@ -133,14 +132,21 @@ function PlatinumBadge({
         >
           <span
             className={cn(
-              "grid size-full place-items-center rounded-full",
-              status === "awarded"
-                ? "text-[#1c2340]"
-                : "bg-background text-muted-foreground",
+              "grid size-full place-items-center rounded-full bg-background text-muted-foreground",
               status === "unlocked" && "text-platinum",
             )}
           >
-            {team && status === "locked" ? (
+            {/* With no team picked, it just marks where the platinums are. */}
+            {!team || status === "awarded" ? (
+              <Image
+                src="/platinum_medal.svg"
+                alt=""
+                width={18}
+                height={24}
+                unoptimized
+                className="h-6 w-auto"
+              />
+            ) : status === "locked" ? (
               <span className="text-xs font-bold tabular-nums">
                 {silver}/{needed}
               </span>
@@ -193,8 +199,7 @@ function PlatinumBadge({
             <ul className="mb-3 flex flex-col gap-1 text-sm">
               {teams.map((t) => {
                 const teamStatus = statusOf(platinum.teams[t.id]);
-                const TeamIcon =
-                  teamStatus === "awarded" ? Check : STATUS[teamStatus].Icon;
+                const TeamIcon = STATUS[teamStatus].Icon;
                 return (
                   <li key={t.id} className="flex items-center gap-2">
                     <TeamIcon

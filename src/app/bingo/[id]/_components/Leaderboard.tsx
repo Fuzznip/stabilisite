@@ -5,10 +5,7 @@ import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Award } from "lucide-react";
-import {
-  PlayerActions,
-  TeamStats,
-} from "@/components/event-leaderboard/TeamActivity";
+import { PlayerActions } from "@/components/event-leaderboard/TeamActivity";
 import { TeamPlayerBreakdown, TeamWithMembers } from "@/lib/types/v2";
 import { BackButton, SidePanel } from "./SidePanel";
 
@@ -16,7 +13,7 @@ type LeaderboardProps = {
   teams: TeamWithMembers[];
   selectedTeamId?: string;
   /** The selected team's headline numbers, once they're known. */
-  stats?: { label: string; value: string }[];
+  stats?: React.ReactNode;
   /** What the selected team's players have done, for those who did anything. */
   activePlayers: TeamPlayerBreakdown["players"];
   onTeamSelect: (teamId: string | undefined) => void;
@@ -142,7 +139,7 @@ export default function Leaderboard({
               </div>
             </div>
 
-            {stats && <TeamStats stats={stats} />}
+            {stats}
             <div className="flex-1 overflow-y-auto" tabIndex={0}>
               <PlayerActions players={players} />
             </div>

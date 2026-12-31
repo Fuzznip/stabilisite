@@ -11,16 +11,17 @@ import BingoBoard from "./BingoBoard";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
 import RecentDrops from "./RecentDrops";
+import TeamStats from "./TeamStats";
 import TilePanel from "./TilePanel";
 import WhatIfPanel from "./WhatIfPanel";
 import WinnerBanner from "./WinnerBanner";
 import {
-  BOARD_SIZE,
   EMPTY_PLAN,
   Plan,
   plannedLevels,
   plannedPlatinum,
   pointsChange,
+  tileLevels,
 } from "../_lib/whatIf";
 import {
   Platinum,
@@ -72,13 +73,6 @@ async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url} responded ${res.status}`);
   return res.json();
-}
-
-/** Tasks done on each tile, by tile index. */
-function tileLevels(progress: TeamProgressResponse): number[] {
-  const levels = Array<number>(BOARD_SIZE * BOARD_SIZE).fill(0);
-  for (const tile of progress) levels[tile.index] = tile.status.tasks_completed;
-  return levels;
 }
 
 function BingoContent({
@@ -293,24 +287,13 @@ function BingoContent({
                 teams={teams}
                 selectedTeamId={selectedTeamId}
                 stats={
-                  levels && [
-                    {
-                      label: "Medals",
-                      value: `${levels.filter(Boolean).length}/${levels.length}`,
-                    },
-                    {
-                      label: "Tasks",
-                      value: `${levels.reduce((sum, level) => sum + level, 0)}/${levels.length * 3}`,
-                    },
-                    ...(platinums.length
-                      ? [
-                          {
-                            label: "Platinums",
-                            value: `${platinums.filter((p) => p.teams[selectedTeamId ?? ""]?.awarded).length}/${platinums.length}`,
-                          },
-                        ]
-                      : []),
-                  ]
+                  selectedTeam && selectedQuery?.data ? (
+                    <TeamStats
+                      progress={selectedQuery.data}
+                      platinums={platinums}
+                      teamId={selectedTeam.id}
+                    />
+                  ) : undefined
                 }
                 activePlayers={
                   playerActions?.find((t) => t.team_id === selectedTeamId)
