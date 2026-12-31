@@ -59,9 +59,20 @@ export function goalsFromTile(statuses: ChallengeStatus[]): Goal[] {
   );
 }
 
-/** How many times a goal has counted. Only a repeatable one can pass 1. */
-export function completions({ required, quantity, completed }: Goal): number {
-  return required === null ? quantity : Number(completed);
+/**
+ * Where a team is with an item of a goal. One that counts every time is done
+ * when its goal is, and has a count; any other is done once it's completed.
+ */
+export function itemProgress(
+  item: Goal,
+  goal: Goal,
+): { state: "none" | "started" | "done"; count?: number } {
+  if (item.quantity <= 0) return { state: "none" };
+  const repeats = item.required === null;
+  return {
+    state: (repeats ? goal : item).completed ? "done" : "started",
+    count: repeats ? item.quantity : undefined,
+  };
 }
 
 export type Progress = { have: number; need: number };

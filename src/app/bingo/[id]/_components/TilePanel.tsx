@@ -24,10 +24,10 @@ import {
   TileProgressResponse,
 } from "@/lib/types/v2";
 import {
-  completions,
   formatAmount,
   Goal,
   goalsFromTile,
+  itemProgress,
   needsEveryPart,
   taskProgress,
 } from "../_lib/taskProgress";
@@ -415,8 +415,10 @@ function Item({
   showProgress: boolean;
 }): React.ReactElement {
   const name = item.trigger?.name ?? "Unknown";
-  const got = showProgress && item.quantity > 0;
-  const times = showProgress ? completions(item) : 0;
+  const { state, count } = showProgress
+    ? itemProgress(item, goal)
+    : { state: "none" as const };
+  const got = state !== "none";
   const canHover = useCanHover();
   const isDrop = !["KC", "SKILL", "CHAT"].includes(item.trigger?.type ?? "");
   const images = got && isDrop ? proofImages(item) : [];
@@ -445,12 +447,15 @@ function Item({
       }
       className={cn(
         "group relative grid h-11.5 min-w-11.5 shrink-0 place-items-center rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        got
-          ? "border-emerald-500 shadow-md shadow-emerald-500/20"
-          : "border-foreground/20",
-        isClickable
-          ? "cursor-pointer transition-colors hover:border-emerald-300"
-          : "cursor-default",
+        state === "none" && "border-foreground/20",
+        state === "started" && "border-foreground/60",
+        state === "done" &&
+          "border-emerald-500 shadow-md shadow-emerald-500/20",
+        isClickable ? "cursor-pointer transition-colors" : "cursor-default",
+        isClickable &&
+          (state === "done"
+            ? "hover:border-emerald-300"
+            : "hover:border-foreground"),
       )}
     >
       {item.trigger?.img_path ? (
@@ -473,12 +478,19 @@ function Item({
           <Eye className="size-5" />
         </span>
       )}
-      {times > 0 && (
-        <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-700 px-1 text-xs font-bold text-white tabular-nums">
-          {times > 1 ? (
-            `×${formatAmount(times)}`
+      {(state === "done" || count) && (
+        <span
+          className={cn(
+            "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums",
+            state === "done"
+              ? "bg-emerald-700 text-white"
+              : "bg-foreground text-background",
+          )}
+        >
+          {count ? (
+            `×${formatAmount(count)}`
           ) : (
-            <Check aria-label="Got it" className="size-3.5 stroke-3" />
+            <Check aria-label="Done" className="size-3.5 stroke-3" />
           )}
         </span>
       )}
