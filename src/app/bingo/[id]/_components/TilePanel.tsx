@@ -485,9 +485,23 @@ function Item({
     </button>
   );
 
+  // A chat trigger's source is the message to match, not where it's from.
+  const source = item.trigger?.type === "CHAT" ? null : item.trigger?.source;
+  const tip = (
+    <>
+      <span className="block">
+        {name}
+        {isClickable && `. Click for ${counts.length ? "counts" : "proof"}.`}
+      </span>
+      {source && source.toLowerCase() !== name.toLowerCase() && (
+        <span className="block text-muted-foreground">{source}</span>
+      )}
+    </>
+  );
+
   if (!isClickable) {
     return (
-      <InfoTip className="text-sm" content={name}>
+      <InfoTip className="text-sm" content={tip}>
         {box}
       </InfoTip>
     );
@@ -542,7 +556,7 @@ function Item({
         showArrow={false}
         className="w-fit max-w-80 border bg-background px-3 py-1.5 text-sm text-foreground"
       >
-        {name}. Click for {counts.length ? "counts" : "proof"}.
+        {tip}
       </TooltipContent>
     </Tooltip>
   );

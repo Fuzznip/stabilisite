@@ -141,10 +141,10 @@ function PlatinumBadge({
               <Image
                 src="/platinum_medal.svg"
                 alt=""
-                width={18}
+                width={24}
                 height={24}
                 unoptimized
-                className="h-6 w-auto"
+                className="size-6"
               />
             ) : status === "locked" ? (
               <span className="text-xs font-bold tabular-nums">

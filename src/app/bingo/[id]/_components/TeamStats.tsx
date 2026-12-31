@@ -75,9 +75,9 @@ export default function TeamStats({
             src="/platinum_medal.svg"
             alt=""
             width={24}
-            height={32}
+            height={24}
             unoptimized
-            className="h-8 w-6"
+            className="size-6"
           />
           Platinums
           <span className="ml-auto text-xl font-semibold tabular-nums">
