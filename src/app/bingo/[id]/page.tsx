@@ -56,6 +56,7 @@ async function EventContent({ event }: { event: EventWithDetails }) {
   return (
     <BingoClientWrapper
       name={event.name}
+      startDate={event.start_date}
       endDate={event.end_date}
       platinums={platinums}
       teams={event.teams}

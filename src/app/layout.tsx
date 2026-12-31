@@ -45,10 +45,14 @@ export default async function RootLayout({
         >
           <ThemedBackground />
           <NavBar />
-          <main className="flex flex-col w-full min-w-0 px-3 sm:px-4 lg:px-0 lg:max-w-10/12 mx-auto mt-4 gap-12 pb-20 md:pb-0">
+          <main className="flex flex-col w-full min-w-0 px-3 sm:px-4 lg:px-0 lg:max-w-10/12 mx-auto mt-4 gap-12 pb-[calc(var(--tab-bar)+1rem)] md:pb-0">
             {children}
           </main>
-          <Toaster richColors />
+          <Toaster
+            richColors
+            offset={{ bottom: "calc(var(--tab-bar) + 24px)" }}
+            mobileOffset={{ bottom: "calc(var(--tab-bar) + 0.5rem)" }}
+          />
           {viewAsEnabled() && (
             <ViewAsSwitcher choices={viewAsChoices()} current={await viewAsUserId()} />
           )}
