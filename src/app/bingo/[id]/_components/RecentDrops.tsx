@@ -10,6 +10,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ChevronDown } from "lucide-react";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
 import { useDropHistory } from "../_hooks/useDrops";
@@ -24,6 +31,8 @@ const FILTERS = [
   { label: "Skill", types: ["SKILL", "CHAT"] },
 ];
 
+const ALL_TEAMS = "all";
+
 type RecentDropsProps = {
   teams: TeamWithMembers[];
   eventId: string;
@@ -32,6 +41,7 @@ type RecentDropsProps = {
 export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
   const [expanded, setExpanded] = useState(false);
   const [filters, setFilters] = useState(["Drop"]);
+  const [teamId, setTeamId] = useState(ALL_TEAMS);
   const types = FILTERS.filter((f) => filters.includes(f.label)).flatMap(
     (f) => f.types,
   );
@@ -42,7 +52,12 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useDropHistory(eventId, types, expanded && types.length > 0);
+  } = useDropHistory(
+    eventId,
+    types,
+    teamId === ALL_TEAMS ? undefined : teamId,
+    expanded && types.length > 0,
+  );
   const drops = data?.pages.flat() ?? [];
 
   const toggleFilter = (label: string) =>
@@ -51,35 +66,50 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
     );
 
   return (
-    <div className="flex w-full flex-col items-start mt-12 min-w-0 max-w-[90vw] sm:max-w-[80vw]">
-      <div className="flex w-full items-end justify-between mb-2">
+    <div className="flex w-full flex-col items-start min-w-0">
+      <div className="flex w-full flex-wrap items-end justify-between gap-2 mb-2">
         <div>
           <h2 className="text-2xl text-foreground">Recent Drops</h2>
           <p className="text-lg text-muted-foreground">
             Drops that counted for a team
           </p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="gap-2">
-              Filter
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="flex flex-col gap-1">
-            {FILTERS.map(({ label }) => (
-              <DropdownMenuCheckboxItem
-                key={label}
-                checked={filters.includes(label)}
-                onCheckedChange={() => toggleFilter(label)}
-                onSelect={(e) => e.preventDefault()}
-                className={filters.includes(label) ? "bg-muted" : ""}
-              >
-                {label}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex flex-wrap gap-2">
+          <Select value={teamId} onValueChange={setTeamId}>
+            <SelectTrigger aria-label="Team" className="w-fit max-w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_TEAMS}>All teams</SelectItem>
+              {teams.map((team) => (
+                <SelectItem key={team.id} value={team.id}>
+                  {team.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                Filter
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="flex flex-col gap-1">
+              {FILTERS.map(({ label }) => (
+                <DropdownMenuCheckboxItem
+                  key={label}
+                  checked={filters.includes(label)}
+                  onCheckedChange={() => toggleFilter(label)}
+                  onSelect={(e) => e.preventDefault()}
+                  className={filters.includes(label) ? "bg-muted" : ""}
+                >
+                  {label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
       <Card className="w-full p-4 flex overflow-hidden ">
         {!expanded ? (
@@ -160,9 +190,7 @@ function DropItem({ drop, teams }: { drop: Drop; teams: TeamWithMembers[] }) {
           : "";
 
   const prefix =
-    drop.type === "SKILL" || drop.type === "CHAT"
-      ? `${drop.quantity} `
-      : "";
+    drop.type === "SKILL" || drop.type === "CHAT" ? `${drop.quantity} ` : "";
 
   return (
     <div className="flex items-center gap-2 sm:gap-4 pb-4">

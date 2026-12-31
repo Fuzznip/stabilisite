@@ -92,17 +92,6 @@
   --color-platinum: hsl(var(--platinum));
   --color-platinum-glow: hsl(var(--platinum) / 0.55);
 
-  --animate-platinum-shimmer: platinum-shimmer 6s linear infinite;
-
-  @keyframes platinum-shimmer {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(100%);
-    }
-  }
-
   --animate-shiny-text: shiny-text 8s infinite;
 
   @keyframes shiny-text {

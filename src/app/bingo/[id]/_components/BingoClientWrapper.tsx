@@ -1,15 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { Shuffle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { boardArt } from "@/lib/bingo";
 import { BingoQueryProvider } from "./BingoQueryProvider";
 import PlatinumFrame from "./PlatinumFrame";
 import BingoBoard from "./BingoBoard";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
+import PlayerPanel from "./PlayerPanel";
 import RecentDrops from "./RecentDrops";
+import TilePanel from "./TilePanel";
+import WhatIfPanel from "./WhatIfPanel";
 import WinnerBanner from "./WinnerBanner";
 import {
+  BOARD_SIZE,
+  EMPTY_PLAN,
+  Plan,
+  plannedLevels,
+  plannedPlatinum,
+  pointsChange,
+} from "../_lib/whatIf";
+import {
+  BingoPlayer,
   Platinum,
   TeamProgressResponse,
   TeamWithMembers,
@@ -21,6 +36,7 @@ type BingoClientWrapperProps = {
   teams: TeamWithMembers[];
   tiles: Tile[];
   platinums: Platinum[];
+  startDate: string;
   endDate: string;
   eventId: string;
 };
@@ -53,115 +69,262 @@ export function BingoClientWrapper(props: BingoClientWrapperProps) {
   );
 }
 
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} responded ${res.status}`);
+  return res.json();
+}
+
+/** Tasks done on each tile, by tile index. */
+function tileLevels(progress: TeamProgressResponse): number[] {
+  const levels = Array<number>(BOARD_SIZE * BOARD_SIZE).fill(0);
+  for (const tile of progress) levels[tile.index] = tile.status.tasks_completed;
+  return levels;
+}
+
 function BingoContent({
   name,
   teams,
   tiles,
   platinums: initialPlatinums,
+  startDate,
   endDate,
   eventId,
 }: BingoClientWrapperProps) {
-  const [selectedTeamId, setSelectedTeamId] = useState<string | undefined>(
-    undefined,
-  );
+  const [selectedTeamId, setSelectedTeamId] = useState<string>();
+  const [openTile, setOpenTile] = useState<Tile>();
+  const [openPlayer, setOpenPlayer] = useState<string>();
+  const [isWhatIf, setIsWhatIf] = useState(false);
+  // Kept when What if closes, so looking at the real board doesn't lose a plan.
+  const [plans, setPlans] = useState<Record<string, Plan>>({});
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const progressQueries = useQueries({
     queries: teams.map((team) => ({
       queryKey: ["team-progress", team.id],
       queryFn: () =>
-        fetch(`/api/bingo/progress/${team.id}`).then((res) =>
-          res.json(),
-        ) as Promise<TeamProgressResponse>,
+        fetchJson<TeamProgressResponse>(`/api/bingo/progress/${team.id}`),
+      // Only the board on show has to keep up.
+      refetchInterval: team.id === selectedTeamId ? 60_000 : (false as const),
     })),
   });
 
-  const selectedIndex = teams.findIndex((team) => team.id === selectedTeamId);
-  const progress =
-    selectedIndex >= 0 ? progressQueries[selectedIndex].data : undefined;
-  const isLoadingProgress =
-    selectedIndex >= 0 ? progressQueries[selectedIndex].isLoading : false;
+  const selectedTeam = teams.find((team) => team.id === selectedTeamId);
+  const selectedQuery = selectedTeam
+    ? progressQueries[teams.indexOf(selectedTeam)]
+    : undefined;
+  const levelsByTeam = new Map(
+    teams.flatMap((team, index) => {
+      const progress = progressQueries[index].data;
+      return progress ? [[team.id, tileLevels(progress)] as const] : [];
+    }),
+  );
 
   const { data: platinums } = useQuery({
     queryKey: ["platinums", eventId],
-    queryFn: async () => {
-      const res = await fetch(`/api/bingo/platinums/${eventId}`);
-      if (!res.ok) throw new Error("Failed to fetch platinums");
-      return (await res.json()) as Platinum[];
-    },
+    queryFn: () => fetchJson<Platinum[]>(`/api/bingo/platinums/${eventId}`),
     initialData: initialPlatinums,
     enabled: initialPlatinums.length > 0,
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
 
+  const { data: players } = useQuery({
+    queryKey: ["bingo-players", eventId],
+    queryFn: () => fetchJson<BingoPlayer[]>(`/api/bingo/players/${eventId}`),
+    enabled: Boolean(selectedTeam),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: 1,
+  });
+  const teamPlayers = players?.filter((p) => p.team_id === selectedTeamId);
+
+  const planFor = (teamId: string) => plans[teamId] ?? EMPTY_PLAN;
+  const realLevels = selectedTeam && levelsByTeam.get(selectedTeam.id);
+  const levels =
+    isWhatIf && selectedTeam && realLevels
+      ? plannedLevels(realLevels, planFor(selectedTeam.id))
+      : realLevels;
+  const shownPlatinums =
+    isWhatIf && selectedTeam && levels
+      ? platinums.map((platinum) => ({
+          ...platinum,
+          teams: {
+            ...platinum.teams,
+            [selectedTeam.id]: plannedPlatinum(
+              platinum,
+              selectedTeam.id,
+              levels,
+              planFor(selectedTeam.id),
+            ),
+          },
+        }))
+      : platinums;
+  const platinumTiles = new Set(
+    selectedTeam
+      ? shownPlatinums
+          .filter((p) => p.teams[selectedTeam.id]?.awarded)
+          .flatMap((p) => p.tile_indices)
+      : [],
+  );
+
+  // On a phone the panel sits under the board, so bring its title into view.
+  const openTileId = openTile?.id;
+  useEffect(() => {
+    if (!openTileId && !openPlayer && !isWhatIf) return;
+    panelRef.current
+      ?.querySelector("h2")
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [openTileId, openPlayer, isWhatIf]);
+
+  function handleTileClick(tile: Tile) {
+    if (!isWhatIf) {
+      setOpenPlayer(undefined);
+      setOpenTile(tile.id === openTile?.id ? undefined : tile);
+      return;
+    }
+    if (!selectedTeam || !levels) return;
+    const plan = planFor(selectedTeam.id);
+    const next = (levels[tile.index] + 1) % 4;
+    const { [tile.index]: _, ...others } = plan.tiles;
+    setPlans({
+      ...plans,
+      [selectedTeam.id]: {
+        ...plan,
+        // Back at the real medal, it isn't a change any more.
+        tiles:
+          next === realLevels?.[tile.index]
+            ? others
+            : { ...others, [tile.index]: next },
+      },
+    });
+  }
+
+  function handlePlatinumPlan(platinumId: string, done: boolean) {
+    if (!selectedTeam) return;
+    const plan = planFor(selectedTeam.id);
+    setPlans({
+      ...plans,
+      [selectedTeam.id]: {
+        ...plan,
+        platinums: { ...plan.platinums, [platinumId]: done },
+      },
+    });
+  }
+
+  function startWhatIf() {
+    setOpenTile(undefined);
+    setOpenPlayer(undefined);
+    setSelectedTeamId(selectedTeamId ?? teams[0].id);
+    setIsWhatIf(true);
+  }
+
   const isEventOver = new Date(endDate) <= new Date();
   const winner = isEventOver && teams.length > 0 ? teams[0] : null;
 
   return (
-    <div className="flex flex-col items-center w-full">
-      {/* Desktop layout */}
-      <div className="hidden h-0 lg:flex lg:h-full flex-col w-full z-10 items-center">
-        {winner && (
-          <div className="w-full max-w-2xl">
-            <WinnerBanner winner={winner} />
+    <div className="mx-auto flex w-full max-w-[90vw] flex-col items-center sm:max-w-[80vw] lg:max-w-none">
+      {winner && (
+        <div className="w-full max-w-2xl">
+          <WinnerBanner winner={winner} />
+        </div>
+      )}
+      {/* The board, what's beside it (under it on a phone), then the drops. */}
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] justify-center gap-x-8 lg:grid-cols-[minmax(0,min(calc(100vh-8rem),800px))_24rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,min(calc(100vh-8rem),800px))_30rem]">
+        <div className="min-w-0">
+          <div className="mb-2">
+            <h1 className="text-4xl font-bold">{name}</h1>
+            <TimeRemaining endDate={endDate} />
           </div>
-        )}
-        <div className="flex flex-row items-start gap-8 w-full justify-center">
-          <div className="flex flex-col min-w-0 flex-1 max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
-            <div className="mb-2">
-              <h1 className="text-4xl font-bold">{name}</h1>
-              <TimeRemaining endDate={endDate} />
-            </div>
-            <PlatinumFrame
-              platinums={platinums}
-              teams={teams}
+          <PlatinumFrame
+            platinums={shownPlatinums}
+            teams={teams}
+            selectedTeamId={selectedTeamId}
+            onPlan={isWhatIf ? handlePlatinumPlan : undefined}
+          >
+            <BingoBoard
+              tiles={tiles}
+              art={boardArt(startDate)}
+              progress={selectedQuery?.data}
+              levels={levels}
+              isLoading={selectedQuery?.isLoading ?? false}
+              openTileId={openTileId}
+              platinumTiles={platinumTiles}
+              onTileClick={handleTileClick}
+              isWhatIf={isWhatIf}
+            />
+          </PlatinumFrame>
+        </div>
+        <div ref={panelRef} className="mt-6 min-w-0 lg:row-span-2 lg:mt-2">
+          {isWhatIf ? (
+            <WhatIfPanel
+              projected={teams.map((team) => ({
+                team,
+                change: pointsChange(
+                  levelsByTeam.get(team.id) ?? [],
+                  platinums,
+                  team.id,
+                  planFor(team.id),
+                ),
+              }))}
               selectedTeamId={selectedTeamId}
-            >
-              <BingoBoard
-                tiles={tiles}
-                progress={progress}
-                isLoading={isLoadingProgress}
-              />
-            </PlatinumFrame>
-            <RecentDrops teams={teams} eventId={eventId} />
-          </div>
-          <div className="flex flex-col gap-8 shrink-0">
-            <Leaderboard
+              hasChanges={Object.values(plans).some(
+                (plan) =>
+                  Object.keys(plan.tiles).length +
+                    Object.keys(plan.platinums).length >
+                  0,
+              )}
+              isReady={levelsByTeam.size === teams.length}
+              onTeamSelect={setSelectedTeamId}
+              onReset={() => setPlans({})}
+              onExit={() => setIsWhatIf(false)}
+            />
+          ) : openPlayer && selectedTeam ? (
+            <PlayerPanel
+              name={openPlayer}
+              player={teamPlayers?.find((p) => p.player === openPlayer)}
+              teamName={selectedTeam.name}
+              backTo={openTile?.name ?? selectedTeam.name}
+              onClose={() => setOpenPlayer(undefined)}
+            />
+          ) : openTile ? (
+            <TilePanel
+              tile={openTile}
               teams={teams}
               selectedTeamId={selectedTeamId}
               onTeamSelect={setSelectedTeamId}
+              onPlayerSelect={setOpenPlayer}
+              onClose={() => setOpenTile(undefined)}
             />
-          </div>
+          ) : (
+            <>
+              <Leaderboard
+                teams={teams}
+                selectedTeamId={selectedTeamId}
+                memberPoints={
+                  teamPlayers &&
+                  new Map(teamPlayers.map((p) => [p.player, p.points]))
+                }
+                onTeamSelect={setSelectedTeamId}
+                onPlayerSelect={setOpenPlayer}
+              />
+              {teams.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="mt-4 w-full text-base"
+                  onClick={startWhatIf}
+                >
+                  <Shuffle aria-hidden />
+                  What if
+                </Button>
+              )}
+            </>
+          )}
         </div>
-      </div>
-      {/* Mobile layout */}
-      <div className="flex lg:hidden lg:h-0 w-full h-full flex-col items-center z-10">
-        {winner && (
-          <div className="w-full max-w-[90vw] sm:max-w-[80vw]">
-            <WinnerBanner winner={winner} />
-          </div>
-        )}
-        <div className="mb-2 w-full max-w-[90vw] sm:max-w-[80vw]">
-          <h1 className="text-4xl font-bold">{name}</h1>
-          <TimeRemaining endDate={endDate} />
+        <div className="mt-12 min-w-0">
+          <RecentDrops teams={teams} eventId={eventId} />
         </div>
-        <PlatinumFrame
-          platinums={platinums}
-          teams={teams}
-          selectedTeamId={selectedTeamId}
-        >
-          <BingoBoard
-            tiles={tiles}
-            progress={progress}
-            isLoading={isLoadingProgress}
-          />
-        </PlatinumFrame>
-        <Leaderboard
-          teams={teams}
-          selectedTeamId={selectedTeamId}
-          onTeamSelect={setSelectedTeamId}
-        />
-        <RecentDrops teams={teams} eventId={eventId} />
       </div>
       <DropToaster teams={teams} eventId={eventId} />
     </div>

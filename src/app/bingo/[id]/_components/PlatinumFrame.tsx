@@ -10,6 +10,7 @@ import {
   PlatinumTeamState,
   TeamWithMembers,
 } from "@/lib/types/v2";
+import { Button } from "@/components/ui/button";
 import { PlatinumProgress } from "./PlatinumProgress";
 
 type Status = "locked" | "unlocked" | "awarded";
@@ -30,24 +31,22 @@ function lineLabel(platinum: Platinum): string {
   return `${platinum.kind === "row" ? "Row" : "Column"} ${platinum.line_index + 1}`;
 }
 
-/** The board with a badge at the end of each line, and a glow on every line
- *  the selected team has a platinum for. */
+/** The board with a badge at the end of each line. */
 export default function PlatinumFrame({
   platinums,
   teams,
   selectedTeamId,
+  onPlan,
   children,
 }: {
   platinums: Platinum[];
   teams: TeamWithMembers[];
   selectedTeamId?: string;
+  /** In What if, marks a platinum as done or not. */
+  onPlan?: (platinumId: string, done: boolean) => void;
   children: React.ReactNode;
 }): React.ReactElement {
   if (!platinums.length) return <>{children}</>;
-
-  const awarded = selectedTeamId
-    ? platinums.filter((p) => p.teams[selectedTeamId]?.awarded)
-    : [];
 
   const badge = (platinum: Platinum) => (
     <PlatinumBadge
@@ -55,19 +54,15 @@ export default function PlatinumFrame({
       platinum={platinum}
       teams={teams}
       selectedTeamId={selectedTeamId}
+      onPlan={onPlan}
     />
   );
   const badges = (kind: Platinum["kind"]) =>
     platinums.filter((p) => p.kind === kind);
 
   return (
-    <div className="grid w-full max-w-[90vw] grid-cols-[minmax(0,1fr)_2.75rem] gap-1 sm:max-w-[80vw] lg:max-w-[min(calc(100vh-8rem),800px)]">
-      <div className="relative">
-        {children}
-        {awarded.map((p) => (
-          <LineGlow key={p.id} platinum={p} />
-        ))}
-      </div>
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_2.75rem] gap-1">
+      {children}
       <div className="grid grid-rows-5">
         {badges("row").map((p) => (
           <div
@@ -95,36 +90,16 @@ export default function PlatinumFrame({
   );
 }
 
-function LineGlow({ platinum }: { platinum: Platinum }): React.ReactElement {
-  const start = `${platinum.line_index * 20}%`;
-  const box =
-    platinum.kind === "row"
-      ? { left: 0, right: 0, top: start, height: "20%" }
-      : platinum.kind === "column"
-        ? { top: 0, bottom: 0, left: start, width: "20%" }
-        : { inset: 0 };
-  return (
-    <div
-      aria-hidden
-      style={box}
-      className={cn(
-        "pointer-events-none absolute z-20 overflow-hidden rounded-md border-platinum shadow-[0_0_18px_4px_var(--color-platinum-glow),inset_0_0_16px_2px_var(--color-platinum-glow)]",
-        platinum.kind === "board" ? "border-[6px]" : "border-4",
-      )}
-    >
-      <div className="absolute inset-0 hidden bg-[linear-gradient(100deg,transparent_40%,rgb(255_255_255/0.25)_50%,transparent_60%)] motion-safe:block motion-safe:animate-platinum-shimmer" />
-    </div>
-  );
-}
-
 function PlatinumBadge({
   platinum,
   teams,
   selectedTeamId,
+  onPlan,
 }: {
   platinum: Platinum;
   teams: TeamWithMembers[];
   selectedTeamId?: string;
+  onPlan?: (platinumId: string, done: boolean) => void;
 }): React.ReactElement {
   const state = selectedTeamId ? platinum.teams[selectedTeamId] : undefined;
   const team = teams.find((t) => t.id === selectedTeamId);
@@ -163,7 +138,13 @@ function PlatinumBadge({
               status === "unlocked" && "text-platinum",
             )}
           >
-            <Icon aria-hidden className="size-4" />
+            {team && status === "locked" ? (
+              <span className="text-xs font-bold tabular-nums">
+                {silver}/{needed}
+              </span>
+            ) : (
+              <Icon aria-hidden className="size-4" />
+            )}
           </span>
         </span>
       </PopoverTrigger>
@@ -186,12 +167,24 @@ function PlatinumBadge({
               {status === "awarded" && `${team.name} achieved this.`}
               {status === "unlocked" && `Unlocked for ${team.name}.`}
               {status === "locked" &&
-                `Locked for ${team.name}: ${silver} of ${needed} tiles are silver. Progress still counts.`}
+                `Locked for ${team.name}: ${silver} of ${needed} tiles are silver.${onPlan ? " Make them all silver to unlock it." : " Progress still counts."}`}
             </p>
-            <PlatinumProgress
-              challenge={platinum.challenge}
-              progress={state?.progress ?? {}}
-            />
+            {onPlan ? (
+              <Button
+                variant={status === "awarded" ? "outline" : "default"}
+                disabled={status === "locked"}
+                onClick={() => onPlan(platinum.id, status !== "awarded")}
+              >
+                {status === "awarded"
+                  ? "Mark as not done"
+                  : `Mark as done, +${platinum.points}`}
+              </Button>
+            ) : (
+              <PlatinumProgress
+                challenge={platinum.challenge}
+                progress={state?.progress ?? {}}
+              />
+            )}
           </>
         ) : (
           <>

@@ -1,17 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Trophy, Award, Users } from "lucide-react";
+import { Trophy, Award, Users } from "lucide-react";
 import { TeamWithMembers } from "@/lib/types/v2";
+import { BackButton, SidePanel } from "./SidePanel";
 
 type LeaderboardProps = {
   teams: TeamWithMembers[];
   selectedTeamId?: string;
+  /** Members' points by name, or undefined until they're known. */
+  memberPoints?: Map<string, number>;
   onTeamSelect: (teamId: string | undefined) => void;
+  onPlayerSelect: (player: string) => void;
 };
 
 // Medal styling for top 3 teams
@@ -46,7 +49,9 @@ const getRankBadge = (rank: number) => {
 export default function Leaderboard({
   teams,
   selectedTeamId,
+  memberPoints,
   onTeamSelect,
+  onPlayerSelect,
 }: LeaderboardProps) {
   const selectedTeam = selectedTeamId
     ? teams.find((t) => t.id === selectedTeamId)
@@ -56,28 +61,27 @@ export default function Leaderboard({
     ? teams.findIndex((t) => t.id === selectedTeamId) + 1
     : 0;
 
-  return (
-    <div className="flex h-full w-full flex-col max-w-[90vw] sm:max-w-[80vw] lg:w-96 xl:w-120 mt-8 lg:mt-2">
-      <h2 className="text-2xl font-bold text-foreground">Leaderboard</h2>
-      <p className="text-lg text-muted-foreground mb-2">
-        {selectedTeam ? "Team Details" : "Click a team to see members"}
-      </p>
+  const members = [...(selectedTeam?.members ?? [])].sort(
+    (a, b) =>
+      (memberPoints?.get(b) ?? 0) - (memberPoints?.get(a) ?? 0) ||
+      a.localeCompare(b),
+  );
 
-      <Card className="relative flex w-full flex-col rounded-lg overflow-hidden">
+  return (
+    <SidePanel
+      title="Leaderboard"
+      subtitle={selectedTeam ? "Team Details" : "Click a team to see members"}
+    >
         {selectedTeam ? (
           // SELECTED TEAM VIEW
           <CardContent className="p-0 flex flex-col min-h-[466px] max-h-[80vh]">
             {/* Header with back button */}
             <div className="shrink-0 border-b p-4">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 mb-4 -ml-2 text-muted-foreground hover:text-foreground"
-                onClick={() => onTeamSelect(undefined)}
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to leaderboard
-              </Button>
+              <div className="mb-4">
+                <BackButton onClick={() => onTeamSelect(undefined)}>
+                  Back to leaderboard
+                </BackButton>
+              </div>
 
               {/* Team info header */}
               <div className="flex items-start gap-4">
@@ -132,17 +136,30 @@ export default function Leaderboard({
               <div className="flex items-center gap-2 mb-3">
                 <Users className="h-4 w-4 text-muted-foreground" />
                 <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  Team Members ({selectedTeam.members.length})
+                  Team Members ({members.length})
                 </h4>
+                {memberPoints && (
+                  <span className="ml-auto text-sm text-muted-foreground">
+                    Points earned
+                  </span>
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {selectedTeam.members.map((member) => (
-                  <div
+                {members.map((member) => (
+                  <button
                     key={member}
-                    className="px-3 py-2 rounded-md bg-muted/40 border border-border/50 text-sm font-medium truncate hover:bg-muted/60 transition-colors"
+                    type="button"
+                    disabled={!memberPoints}
+                    onClick={() => onPlayerSelect(member)}
+                    className="flex justify-between gap-2 px-3 py-2 rounded-md bg-muted/40 border border-border/50 text-left text-sm font-medium enabled:cursor-pointer enabled:hover:bg-muted transition-colors"
                   >
-                    {member}
-                  </div>
+                    <span className="truncate">{member}</span>
+                    {memberPoints && (
+                      <span className="tabular-nums text-muted-foreground">
+                        {memberPoints.get(member) ?? 0}
+                      </span>
+                    )}
+                  </button>
                 ))}
               </div>
             </div>
@@ -230,7 +247,6 @@ export default function Leaderboard({
             )}
           </CardContent>
         )}
-      </Card>
-    </div>
+    </SidePanel>
   );
 }

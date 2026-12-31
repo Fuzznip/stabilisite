@@ -37,6 +37,8 @@ type ProofImageDialogProps = {
   subtitle?: string;
   date?: Date;
   iconSize?: number;
+  /** What opens it, instead of the eye icon. */
+  trigger?: React.ReactElement;
 };
 
 export function ProofImageDialog({
@@ -45,6 +47,7 @@ export function ProofImageDialog({
   subtitle,
   date,
   iconSize = 5,
+  trigger,
 }: ProofImageDialogProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -121,9 +124,11 @@ export function ProofImageDialog({
     <>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="View proof">
-            <Eye aria-hidden className={ICON_SIZES[iconSize] ?? "size-5"} />
-          </Button>
+          {trigger ?? (
+            <Button variant="ghost" size="icon" aria-label="View proof">
+              <Eye aria-hidden className={ICON_SIZES[iconSize] ?? "size-5"} />
+            </Button>
+          )}
         </DialogTrigger>
         <DialogContent className="fixed inset-0 translate-x-0 translate-y-0 top-0 left-0 w-full h-full max-w-none rounded-none sm:inset-auto sm:top-[50%] sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:min-w-[75vw] sm:max-w-[95vw] sm:h-[90vh] sm:max-h-[90vh] sm:rounded-lg p-0 overflow-hidden gap-0 flex flex-col">
           {/* Header */}

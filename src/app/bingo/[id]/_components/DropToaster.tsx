@@ -9,7 +9,6 @@ import { useRelativeTime } from "../_hooks/useRelativeTime";
 import { X, RefreshCw } from "lucide-react";
 import { Drop } from "@/lib/types/drop";
 import { Team } from "@/lib/types/v2";
-import { revalidateBingoProgress } from "../actions";
 import { revalidateBingo } from "../_actions/revalidateBingo";
 import { Button } from "@/components/ui/button";
 
@@ -122,7 +121,7 @@ function RefreshButton({ toastId }: { toastId: string | number }) {
 
   async function handleRefresh() {
     setStatus("revalidating");
-    await Promise.all([revalidateBingo(), revalidateBingoProgress()]);
+    await revalidateBingo();
     setStatus("refreshing");
     startTransition(() => router.refresh());
   }

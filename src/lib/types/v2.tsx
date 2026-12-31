@@ -513,6 +513,20 @@ export type Platinum = {
   teams: Record<string, PlatinumTeamState>;
 };
 
+/** One entry from GET /v2/events/<id>/bingo-players */
+export type BingoPlayer = {
+  team_id: string;
+  player: string;
+  points: number; // their share of the team's finished tasks
+  items: {
+    name: string;
+    type: string;
+    quantity: number;
+    counts_for: string[]; // tile and platinum names
+    date: string; // the latest one
+  }[];
+};
+
 // ===========================================
 // CONQUEST TERRITORY PROGRESS TYPES
 // ===========================================
