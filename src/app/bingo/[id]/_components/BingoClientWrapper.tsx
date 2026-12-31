@@ -16,7 +16,7 @@ import DropToaster from "./DropToaster";
 import RecentDrops from "./RecentDrops";
 import TeamStats from "./TeamStats";
 import TilePanel from "./TilePanel";
-import WhatIfPanel from "./WhatIfPanel";
+import WhatIfPanel, { WhatIfScore } from "./WhatIfPanel";
 import WinnerBanner from "./WinnerBanner";
 import {
   EMPTY_PLAN,
@@ -46,6 +46,13 @@ type BingoClientWrapperProps = {
 
 /** Tailwind's lg, where the panel moves from under the board to beside it. */
 const BESIDE_BOARD = "(min-width: 64rem)";
+
+const isBesideBoard = () => window.matchMedia(BESIDE_BOARD).matches;
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
 
 function formatTimeRemaining(endDate: string): string {
   const now = new Date();
@@ -101,6 +108,9 @@ function BingoContent({
   const [plans, setPlans] = useState<Record<string, Plan>>({});
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelMinHeight, setPanelMinHeight] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
+  /** Where the page was when a tile was picked. */
+  const pickedAt = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const whatIfButtonRef = useRef<HTMLButtonElement>(null);
@@ -179,14 +189,16 @@ function BingoContent({
   );
 
   // Under the board, a change to the panel is easy to miss, so bring its title
-  // into view. Beside the board it's already there.
+  // into view. What if is played on the board, so that comes into view instead.
+  // Side by side, both are already there.
   const openTileId = openTile?.id;
   useEffect(() => {
     if (!openTileId && !isWhatIf) return;
-    if (window.matchMedia(BESIDE_BOARD).matches) return;
-    panelRef.current
-      ?.querySelector("h2")
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (isBesideBoard()) return;
+    const target = isWhatIf
+      ? boardRef.current
+      : panelRef.current?.querySelector("h2");
+    target?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [openTileId, isWhatIf]);
 
   // Going back to the list picks up where it was left.
@@ -216,6 +228,7 @@ function BingoContent({
 
   function handleTileClick(tile: Tile) {
     if (!isWhatIf) {
+      pickedAt.current = window.scrollY;
       showTile(tile.id === openTile?.id ? undefined : tile);
       return;
     }
@@ -234,6 +247,14 @@ function BingoContent({
             : { ...others, [tile.index]: next },
       },
     });
+  }
+
+  function closeTile() {
+    showTile(undefined);
+    // Back to the tile, rather than to whatever is now where the button was.
+    if (!isBesideBoard()) {
+      window.scrollTo({ top: pickedAt.current, behavior: scrollBehavior() });
+    }
   }
 
   function handlePlatinumPlan(platinumId: string, done: boolean) {
@@ -263,6 +284,20 @@ function BingoContent({
     whatIfButtonRef.current?.focus({ preventScroll: true });
   }
 
+  const projected = teams.map((team) => ({
+    team,
+    change: pointsChange(
+      levelsByTeam.get(team.id) ?? [],
+      platinums,
+      team.id,
+      planFor(team.id),
+    ),
+  }));
+  const shownProjection =
+    isWhatIf && levels
+      ? projected.find(({ team }) => team.id === selectedTeamId)
+      : undefined;
+
   const isEventOver = new Date(endDate) <= new Date();
   const winner = isEventOver && teams.length > 0 ? teams[0] : null;
 
@@ -283,41 +318,52 @@ function BingoContent({
               <ViewToggle view={view} onChange={changeView} />
             </div>
           </div>
-          {view === "list" ? (
-            <BingoList
-              ref={listRef}
-              tiles={tiles}
-              teams={teams}
-              progressByTeam={progressByTeam}
-              isLoading={progressQueries.some((query) => query.isLoading)}
-              selectedTeamId={selectedTeamId}
-              levels={levels}
-              platinums={shownPlatinums}
-              openTileId={openTileId}
-              onTileClick={handleTileClick}
-              onPlan={isWhatIf ? handlePlatinumPlan : undefined}
-              isWhatIf={isWhatIf}
-            />
-          ) : (
-            <PlatinumFrame
-              platinums={shownPlatinums}
-              teams={teams}
-              selectedTeamId={selectedTeamId}
-              onPlan={isWhatIf ? handlePlatinumPlan : undefined}
-            >
-              <BingoBoard
+          <div
+            ref={boardRef}
+            className={cn(
+              "scroll-my-4",
+              // On a phone on its side, the whole board still fits.
+              view === "board" &&
+                "max-lg:landscape:mx-auto max-lg:landscape:max-w-[calc(100svh-1rem)]",
+            )}
+          >
+            {view === "list" ? (
+              <BingoList
+                ref={listRef}
                 tiles={tiles}
-                art={boardArt(startDate)}
-                progress={selectedQuery?.data}
+                teams={teams}
+                progressByTeam={progressByTeam}
+                isLoading={progressQueries.some((query) => query.isLoading)}
+                selectedTeamId={selectedTeamId}
                 levels={levels}
-                isLoading={selectedQuery?.isLoading ?? false}
+                platinums={shownPlatinums}
                 openTileId={openTileId}
-                platinumTiles={platinumTiles}
                 onTileClick={handleTileClick}
+                onPlan={isWhatIf ? handlePlatinumPlan : undefined}
                 isWhatIf={isWhatIf}
               />
-            </PlatinumFrame>
-          )}
+            ) : (
+              <PlatinumFrame
+                platinums={shownPlatinums}
+                teams={teams}
+                selectedTeamId={selectedTeamId}
+                onPlan={isWhatIf ? handlePlatinumPlan : undefined}
+              >
+                <BingoBoard
+                  tiles={tiles}
+                  art={boardArt(startDate)}
+                  progress={selectedQuery?.data}
+                  levels={levels}
+                  isLoading={selectedQuery?.isLoading ?? false}
+                  openTileId={openTileId}
+                  platinumTiles={platinumTiles}
+                  onTileClick={handleTileClick}
+                  isWhatIf={isWhatIf}
+                />
+              </PlatinumFrame>
+            )}
+          </div>
+          {shownProjection && <WhatIfScore {...shownProjection} />}
         </div>
         <div
           ref={panelRef}
@@ -330,15 +376,7 @@ function BingoContent({
         >
           {isWhatIf ? (
             <WhatIfPanel
-              projected={teams.map((team) => ({
-                team,
-                change: pointsChange(
-                  levelsByTeam.get(team.id) ?? [],
-                  platinums,
-                  team.id,
-                  planFor(team.id),
-                ),
-              }))}
+              projected={projected}
               selectedTeamId={selectedTeamId}
               hasChanges={Object.values(plans).some(
                 (plan) =>
@@ -357,7 +395,7 @@ function BingoContent({
               teams={teams}
               selectedTeamId={selectedTeamId}
               onTeamSelect={setRealTeamId}
-              onClose={() => showTile(undefined)}
+              onClose={closeTile}
             />
           ) : (
             <>
@@ -384,7 +422,7 @@ function BingoContent({
                   ref={whatIfButtonRef}
                   variant="outline"
                   size="lg"
-                  className="mt-4 w-full text-base"
+                  className="mt-4 w-full text-base pointer-coarse:h-11"
                   onClick={startWhatIf}
                 >
                   <Shuffle aria-hidden />

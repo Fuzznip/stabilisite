@@ -61,7 +61,7 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2 pointer-coarse:h-11">
               Filter
               <ChevronDown className="h-4 w-4" />
             </Button>
@@ -86,7 +86,7 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
           <Button
             variant="outline"
             onClick={() => setExpanded(true)}
-            className="w-fit px-6 py-2 mx-auto"
+            className="w-fit px-6 py-2 mx-auto pointer-coarse:h-11"
           >
             Show Drops
           </Button>
@@ -114,7 +114,7 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
                     variant="outline"
                     onClick={() => fetchNextPage()}
                     disabled={isFetchingNextPage}
-                    className="w-fit px-4 py-2 mt-4 mx-auto"
+                    className="w-fit px-4 py-2 mt-4 mx-auto pointer-coarse:h-11"
                   >
                     {isFetchingNextPage ? "Loading..." : "Load More"}
                   </Button>

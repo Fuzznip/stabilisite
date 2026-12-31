@@ -12,6 +12,8 @@ import { Team } from "@/lib/types/v2";
 import { revalidateBingo } from "../_actions/revalidateBingo";
 import { Button } from "@/components/ui/button";
 
+const PHONE_DURATION_MS = 8_000;
+
 export default function DropToaster({
   teams,
   eventId,
@@ -24,19 +26,19 @@ export default function DropToaster({
       const team = teams.find((t) => t.id === drop.team_id);
       toast.custom(
         (id) => (
-          <div className="relative flex w-full items-center gap-4 rounded-md border bg-background p-4 shadow-lg">
+          <div className="relative flex w-full items-center gap-4 rounded-md border bg-background p-3 shadow-lg sm:p-4">
             <button
               onClick={() => toast.dismiss(id)}
               aria-label="Dismiss"
-              className="absolute top-4 right-2 touch-target text-muted-foreground hover:text-foreground"
+              className="absolute top-3 right-3 sm:top-4 sm:right-2 touch-target text-muted-foreground hover:text-foreground"
             >
               <X aria-hidden className="size-6" />
             </button>
 
-            <div className="flex flex-col w-full gap-6">
-              <div className="flex gap-4">
+            <div className="flex flex-col w-full min-w-0 gap-2 sm:gap-6">
+              <div className="flex gap-3 pr-8 sm:gap-4">
                 {team?.image_url && (
-                  <div className="relative h-20 w-20">
+                  <div className="relative size-12 shrink-0 sm:size-20">
                     <Image
                       src={team.image_url}
                       alt={team.name + " team image"}
@@ -48,18 +50,18 @@ export default function DropToaster({
                   </div>
                 )}
 
-                <div className="flex flex-col">
-                  <span className="text-xl text-foreground capitalize">
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-lg max-sm:leading-6 text-foreground capitalize sm:text-xl">
                     {drop.player}
                   </span>
-                  <span className="text-lg text-muted-foreground capitalize">
+                  <span className="truncate text-base text-muted-foreground capitalize sm:text-lg">
                     {team?.name}
                   </span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center">
-                <div className="flex flex-col text-2xl text-foreground">
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div className="flex min-w-1/2 flex-1 flex-col text-lg max-sm:leading-6 text-foreground sm:text-2xl">
                   <div>
                     {drop.name
                       .toLowerCase()
@@ -73,7 +75,7 @@ export default function DropToaster({
                   </div>
                   <DropToasterDate drop={drop} />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex shrink-0 gap-2">
                   <RefreshButton toastId={id} />
                   <ClearAllButton toastId={id} />
                 </div>
@@ -82,7 +84,10 @@ export default function DropToaster({
           </div>
         ),
         {
-          duration: Infinity,
+          // On a phone it covers what's being read, so it doesn't stay.
+          duration: window.matchMedia("(min-width: 48rem) and (min-height: 30rem)").matches
+            ? Infinity
+            : PHONE_DURATION_MS,
           className: "w-100 sm:w-100",
         },
       );
@@ -97,7 +102,7 @@ export default function DropToaster({
 function DropToasterDate({ drop }: { drop: Drop }): React.ReactElement {
   const relativeTime = useRelativeTime(drop.date);
   return (
-    <div className="text-muted-foreground text text-base">{relativeTime}</div>
+    <div className="text-sm text-muted-foreground sm:text-base">{relativeTime}</div>
   );
 }
 
@@ -182,7 +187,7 @@ function ClearAllButton({ toastId }: { toastId: string | number }) {
       onClick={() => {
         toast.getToasts().forEach((t) => toast.dismiss(t.id));
       }}
-      className="flex items-center gap-1 text-sm text-card-foreground hover:text-foreground w-fit bg-card"
+      className="flex items-center gap-1 text-sm text-card-foreground hover:text-foreground w-fit bg-card pointer-coarse:h-11"
     >
       Clear All
     </Button>

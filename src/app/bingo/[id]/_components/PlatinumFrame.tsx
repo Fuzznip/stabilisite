@@ -39,7 +39,8 @@ export default function PlatinumFrame({
     platinums.filter((p) => p.kind === kind);
 
   return (
-    <div className="grid w-full grid-cols-[minmax(0,1fr)_2.75rem] gap-1">
+    // The badges stop growing with larger text once they would overlap.
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_var(--badge)] gap-1 [--badge:min(2.75rem,13vw)]">
       {children}
       <div className="grid grid-rows-5">
         {badges("row").map((p) => (
@@ -92,11 +93,11 @@ function PlatinumBadge({
         type="button"
         aria-label={`${lineLabel(platinum)} platinum${team ? `, ${label.toLowerCase()} for ${team.name}` : ""}`}
         title={platinum.name}
-        className="group grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group grid size-(--badge) cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           className={cn(
-            "grid size-10 place-items-center rounded-full p-[3px] shadow-[0_2px_6px_#0008] transition-[scale,box-shadow] duration-150 group-hover:scale-110 group-active:scale-95! motion-reduce:scale-100!",
+            "grid size-[calc(100%-4px)] place-items-center rounded-full p-[3px] shadow-[0_2px_6px_#0008] transition-[scale,box-shadow] duration-150 group-hover:scale-110 group-active:scale-95! motion-reduce:scale-100!",
             status === "unlocked" && "bg-platinum",
             status === "awarded" &&
               "bg-[linear-gradient(135deg,#fff,#c3cdf0_45%,#eef6ff_60%,#a9b4de)] shadow-[0_0_12px_3px_var(--color-platinum-glow)]",
@@ -125,10 +126,10 @@ function PlatinumBadge({
                 width={24}
                 height={24}
                 unoptimized
-                className="size-6"
+                className="size-[min(1.5rem,7vw)]"
               />
             ) : status === "locked" ? (
-              <span className="text-xs font-bold tabular-nums">
+              <span className="text-[min(0.75rem,3.6vw)] font-bold tabular-nums">
                 {silver}/{needed}
               </span>
             ) : (

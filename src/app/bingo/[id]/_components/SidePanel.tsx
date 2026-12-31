@@ -20,7 +20,7 @@ export function SidePanel({
       <h2
         className={cn(
           // Clear of the phone's bottom bar, with a bit of the card showing.
-          "scroll-mt-24 scroll-mb-44 text-2xl font-bold text-foreground",
+          "scroll-mt-24 scroll-mb-72 text-2xl font-bold text-foreground",
           // Keeps the card level with the board, as if there were a subtitle.
           !subtitle && "mb-2 lg:mt-7",
         )}
@@ -46,7 +46,7 @@ export function BackButton({
     <Button
       variant="outline"
       size="sm"
-      className="min-w-0 text-muted-foreground hover:text-foreground"
+      className="relative max-w-full min-w-0 shrink touch-target text-muted-foreground hover:text-foreground"
       onClick={onClick}
     >
       <ArrowLeft aria-hidden />

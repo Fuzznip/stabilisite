@@ -3,6 +3,8 @@
 @plugin 'tailwindcss-animate';
 
 @custom-variant dark (&:is(.dark *));
+/* Built in from Tailwind 4.1. */
+@custom-variant pointer-coarse (@media (pointer: coarse));
 
 /* RuneScape interface fonts (RuneLite's TTF recreations) for the collection log */
 @font-face {
@@ -274,9 +276,16 @@
 
   /* Keep focused elements clear of the fixed mobile tab bar (WCAG 2.4.11).
      The bar is 4rem tall plus the safe-area inset and is hidden from md up. */
+  :root {
+    /* What the tab bar covers. */
+    --tab-bar: 0px;
+  }
   @media (max-width: 767.98px) {
+    :root {
+      --tab-bar: calc(4rem + env(safe-area-inset-bottom));
+    }
     html {
-      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + 0.5rem);
+      scroll-padding-bottom: calc(var(--tab-bar) + 0.5rem);
     }
   }
 }

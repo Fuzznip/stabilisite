@@ -7,6 +7,44 @@ import { TeamImage } from "./TeamImage";
 
 export type ProjectedTeam = { team: TeamWithMembers; change: number };
 
+/** Keeps the score in view under the board, where the panel is off the screen. */
+export function WhatIfScore({
+  team,
+  change,
+}: ProjectedTeam): React.ReactElement {
+  return (
+    <div
+      role="status"
+      className="sticky bottom-[calc(var(--tab-bar)+0.5rem)] z-30 mt-3 flex items-center gap-3 rounded-lg border bg-card px-3 py-2 shadow-[0_4px_16px_#0006] lg:hidden"
+    >
+      <TeamImage team={team} className="size-9" />
+      <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+        {team.name}
+      </span>
+      <Change change={change} />
+      <span className="text-2xl font-bold tabular-nums">
+        {team.points + change}
+      </span>
+    </div>
+  );
+}
+
+function Change({ change }: { change: number }): React.ReactElement {
+  return (
+    <span
+      className={cn(
+        "text-sm tabular-nums",
+        change ? "font-bold" : "text-muted-foreground",
+        change > 0 && "text-emerald-700 dark:text-emerald-400",
+        change < 0 && "text-stability-accent",
+      )}
+    >
+      {change > 0 && "+"}
+      {change || "no change"}
+    </span>
+  );
+}
+
 /** The leaderboard as it would be with every team's planned board. */
 export default function WhatIfPanel({
   projected,
@@ -51,7 +89,7 @@ export default function WhatIfPanel({
                 aria-pressed={isSelected}
                 onClick={() => onTeamSelect(team.id)}
                 className={cn(
-                  "group flex w-full cursor-pointer items-center gap-3 p-4 text-left transition-colors hover:bg-muted/50",
+                  "group flex w-full cursor-pointer items-center gap-2 p-4 text-left sm:gap-3 transition-colors hover:bg-muted/50",
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   isSelected &&
                     "bg-muted/60 shadow-[inset_4px_0_0_var(--color-stability-accent)]",
@@ -60,9 +98,9 @@ export default function WhatIfPanel({
                 <span className="w-6 shrink-0 text-center text-lg font-bold text-muted-foreground tabular-nums">
                   {index + 1}
                 </span>
-                <TeamImage team={team} className="size-14" />
+                <TeamImage team={team} className="size-12 sm:size-14" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xl font-semibold break-words">
+                  <span className="block text-lg font-semibold break-words sm:text-xl">
                     {team.name}
                   </span>
                   <span className="text-sm text-muted-foreground">
@@ -71,17 +109,7 @@ export default function WhatIfPanel({
                 </span>
                 <span className="shrink-0 text-right tabular-nums">
                   <span className="block text-2xl font-bold">{points}</span>
-                  <span
-                    className={cn(
-                      "text-sm",
-                      change ? "font-bold" : "text-muted-foreground",
-                      change > 0 && "text-emerald-700 dark:text-emerald-400",
-                      change < 0 && "text-stability-accent",
-                    )}
-                  >
-                    {change > 0 && "+"}
-                    {change || "no change"}
-                  </span>
+                  <Change change={change} />
                 </span>
               </button>
             );
@@ -94,7 +122,7 @@ export default function WhatIfPanel({
       )}
       <div className="border-t p-4">
         <Button
-          className="w-full"
+          className="w-full pointer-coarse:h-11"
           disabled={!hasChanges}
           onClick={() => {
             onReset();

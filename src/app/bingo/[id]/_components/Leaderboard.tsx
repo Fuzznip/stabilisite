@@ -83,7 +83,7 @@ export default function Leaderboard({
     >
         {selectedTeam ? (
           // SELECTED TEAM VIEW
-          <CardContent className="p-0 flex flex-col min-h-[466px] max-h-[80vh]">
+          <CardContent className="p-0 flex flex-col lg:min-h-[466px] lg:max-h-[80vh]">
             {/* Header with back button */}
             <div className="shrink-0 border-b px-4 py-3">
               <div className="mb-3">
@@ -108,7 +108,7 @@ export default function Leaderboard({
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-2xl font-bold truncate">
+                    <h3 className="min-w-0 text-2xl font-bold line-clamp-2">
                       {selectedTeam.name}
                     </h3>
                     {getRankBadge(selectedTeamRank) && (
@@ -141,7 +141,10 @@ export default function Leaderboard({
             </div>
 
             {stats}
-            <div className="flex-1 overflow-y-auto" tabIndex={0}>
+            <div
+              className="flex-1 overflow-y-auto max-lg:max-h-[60svh]"
+              tabIndex={0}
+            >
               <PlayerActions players={players} />
             </div>
           </CardContent>
@@ -149,7 +152,7 @@ export default function Leaderboard({
           // TEAM LIST VIEW
           <CardContent className="p-0">
             {teams.length ? (
-              <div className="divide-y divide-border max-h-[80vh] overflow-y-auto">
+              <div className="divide-y divide-border lg:max-h-[80vh] lg:overflow-y-auto">
                 {teams.map((team, index) => {
                   const rank = index + 1;
                   const rankBadge = getRankBadge(rank);
@@ -182,11 +185,11 @@ export default function Leaderboard({
                       </div>
 
                       {/* Team image */}
-                      <TeamImage team={team} className="size-20" />
+                      <TeamImage team={team} className="size-16 sm:size-20" />
 
                       {/* Team name */}
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-2xl lg:truncate group-hover:text-foreground transition-colors">
+                        <div className="font-semibold text-xl sm:text-2xl lg:truncate group-hover:text-foreground transition-colors">
                           {team.name}
                         </div>
                         <div className="text-sm text-muted-foreground">

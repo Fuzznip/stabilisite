@@ -110,6 +110,16 @@ export function ProofImageDialog({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dialogOpen, isExpanded, selectedIndex, images.length, goToImage]);
 
+  // The expanded view isn't a dialog, so nothing else stops the page behind it.
+  useEffect(() => {
+    if (!isExpanded) return;
+    const { overflow } = document.documentElement.style;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = overflow;
+    };
+  }, [isExpanded]);
+
   if (images.length === 0) return null;
 
   const currentImage = images[selectedIndex];
@@ -288,6 +298,7 @@ export function ProofImageDialog({
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Close"
               className="text-white hover:bg-white/10 size-14"
               onClick={(e) => {
                 e.stopPropagation();
@@ -320,6 +331,7 @@ export function ProofImageDialog({
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="Previous image"
                 className="absolute left-6 bottom-1/2 text-white hover:bg-white/10 size-16 disabled:opacity-20"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -344,6 +356,7 @@ export function ProofImageDialog({
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="Next image"
                 className="absolute right-6 bottom-1/2 text-white hover:bg-white/10 size-16 disabled:opacity-20"
                 onClick={(e) => {
                   e.stopPropagation();

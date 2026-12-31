@@ -95,7 +95,7 @@ export default function BingoList({
   return (
     <Card
       ref={ref}
-      className="@container aspect-square w-full overflow-y-auto rounded-lg max-sm:aspect-auto max-sm:h-[70svh]"
+      className="@container aspect-square w-full overflow-y-auto rounded-lg max-lg:max-h-[75svh] max-sm:aspect-auto max-sm:h-[70svh]"
     >
       {!named && !isLoading && (
         <p className="border-b px-4 py-3 text-muted-foreground">
