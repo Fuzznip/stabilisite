@@ -10,7 +10,6 @@ import PlatinumFrame from "./PlatinumFrame";
 import BingoBoard from "./BingoBoard";
 import Leaderboard from "./Leaderboard";
 import DropToaster from "./DropToaster";
-import PlayerPanel from "./PlayerPanel";
 import RecentDrops from "./RecentDrops";
 import TilePanel from "./TilePanel";
 import WhatIfPanel from "./WhatIfPanel";
@@ -24,7 +23,6 @@ import {
   pointsChange,
 } from "../_lib/whatIf";
 import {
-  BingoPlayer,
   Platinum,
   TeamProgressResponse,
   TeamWithMembers,
@@ -93,7 +91,6 @@ function BingoContent({
 }: BingoClientWrapperProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<string>();
   const [openTile, setOpenTile] = useState<Tile>();
-  const [openPlayer, setOpenPlayer] = useState<string>();
   const [isWhatIf, setIsWhatIf] = useState(false);
   // Kept when What if closes, so looking at the real board doesn't lose a plan.
   const [plans, setPlans] = useState<Record<string, Plan>>({});
@@ -129,16 +126,6 @@ function BingoContent({
     refetchInterval: 60_000,
   });
 
-  const { data: players } = useQuery({
-    queryKey: ["bingo-players", eventId],
-    queryFn: () => fetchJson<BingoPlayer[]>(`/api/bingo/players/${eventId}`),
-    enabled: Boolean(selectedTeam),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-    retry: 1,
-  });
-  const teamPlayers = players?.filter((p) => p.team_id === selectedTeamId);
-
   const planFor = (teamId: string) => plans[teamId] ?? EMPTY_PLAN;
   const realLevels = selectedTeam && levelsByTeam.get(selectedTeam.id);
   const levels =
@@ -171,15 +158,14 @@ function BingoContent({
   // On a phone the panel sits under the board, so bring its title into view.
   const openTileId = openTile?.id;
   useEffect(() => {
-    if (!openTileId && !openPlayer && !isWhatIf) return;
+    if (!openTileId && !isWhatIf) return;
     panelRef.current
       ?.querySelector("h2")
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [openTileId, openPlayer, isWhatIf]);
+  }, [openTileId, isWhatIf]);
 
   function handleTileClick(tile: Tile) {
     if (!isWhatIf) {
-      setOpenPlayer(undefined);
       setOpenTile(tile.id === openTile?.id ? undefined : tile);
       return;
     }
@@ -214,7 +200,6 @@ function BingoContent({
 
   function startWhatIf() {
     setOpenTile(undefined);
-    setOpenPlayer(undefined);
     setSelectedTeamId(selectedTeamId ?? teams[0].id);
     setIsWhatIf(true);
   }
@@ -279,21 +264,12 @@ function BingoContent({
               onReset={() => setPlans({})}
               onExit={() => setIsWhatIf(false)}
             />
-          ) : openPlayer && selectedTeam ? (
-            <PlayerPanel
-              name={openPlayer}
-              player={teamPlayers?.find((p) => p.player === openPlayer)}
-              teamName={selectedTeam.name}
-              backTo={openTile?.name ?? selectedTeam.name}
-              onClose={() => setOpenPlayer(undefined)}
-            />
           ) : openTile ? (
             <TilePanel
               tile={openTile}
               teams={teams}
               selectedTeamId={selectedTeamId}
               onTeamSelect={setSelectedTeamId}
-              onPlayerSelect={setOpenPlayer}
               onClose={() => setOpenTile(undefined)}
             />
           ) : (
@@ -301,12 +277,7 @@ function BingoContent({
               <Leaderboard
                 teams={teams}
                 selectedTeamId={selectedTeamId}
-                memberPoints={
-                  teamPlayers &&
-                  new Map(teamPlayers.map((p) => [p.player, p.points]))
-                }
                 onTeamSelect={setSelectedTeamId}
-                onPlayerSelect={setOpenPlayer}
               />
               {teams.length > 0 && (
                 <Button

@@ -11,10 +11,7 @@ import { BackButton, SidePanel } from "./SidePanel";
 type LeaderboardProps = {
   teams: TeamWithMembers[];
   selectedTeamId?: string;
-  /** Members' points by name, or undefined until they're known. */
-  memberPoints?: Map<string, number>;
   onTeamSelect: (teamId: string | undefined) => void;
-  onPlayerSelect: (player: string) => void;
 };
 
 // Medal styling for top 3 teams
@@ -49,9 +46,7 @@ const getRankBadge = (rank: number) => {
 export default function Leaderboard({
   teams,
   selectedTeamId,
-  memberPoints,
   onTeamSelect,
-  onPlayerSelect,
 }: LeaderboardProps) {
   const selectedTeam = selectedTeamId
     ? teams.find((t) => t.id === selectedTeamId)
@@ -60,12 +55,6 @@ export default function Leaderboard({
   const selectedTeamRank = selectedTeam
     ? teams.findIndex((t) => t.id === selectedTeamId) + 1
     : 0;
-
-  const members = [...(selectedTeam?.members ?? [])].sort(
-    (a, b) =>
-      (memberPoints?.get(b) ?? 0) - (memberPoints?.get(a) ?? 0) ||
-      a.localeCompare(b),
-  );
 
   return (
     <SidePanel
@@ -136,30 +125,17 @@ export default function Leaderboard({
               <div className="flex items-center gap-2 mb-3">
                 <Users className="h-4 w-4 text-muted-foreground" />
                 <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  Team Members ({members.length})
+                  Team Members ({selectedTeam.members.length})
                 </h4>
-                {memberPoints && (
-                  <span className="ml-auto text-sm text-muted-foreground">
-                    Points earned
-                  </span>
-                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {members.map((member) => (
-                  <button
+                {selectedTeam.members.map((member) => (
+                  <div
                     key={member}
-                    type="button"
-                    disabled={!memberPoints}
-                    onClick={() => onPlayerSelect(member)}
-                    className="flex justify-between gap-2 px-3 py-2 rounded-md bg-muted/40 border border-border/50 text-left text-sm font-medium enabled:cursor-pointer enabled:hover:bg-muted transition-colors"
+                    className="px-3 py-2 rounded-md bg-muted/40 border border-border/50 text-sm font-medium truncate hover:bg-muted/60 transition-colors"
                   >
-                    <span className="truncate">{member}</span>
-                    {memberPoints && (
-                      <span className="tabular-nums text-muted-foreground">
-                        {memberPoints.get(member) ?? 0}
-                      </span>
-                    )}
-                  </button>
+                    {member}
+                  </div>
                 ))}
               </div>
             </div>

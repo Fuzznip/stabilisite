@@ -22,7 +22,6 @@ export async function GET(
       eventId,
       searchParams.get("type") ?? "",
       searchParams.get("before"),
-      searchParams.get("team"),
     );
     // Every open board polls this, so the CDN shares each answer briefly. Not
     // Next's data cache: it answers with an old copy first, which would pop up

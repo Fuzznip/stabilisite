@@ -35,14 +35,12 @@ export default function TilePanel({
   teams,
   selectedTeamId,
   onTeamSelect,
-  onPlayerSelect,
   onClose,
 }: {
   tile: Tile;
   teams: TeamWithMembers[];
   selectedTeamId?: string;
   onTeamSelect: (teamId: string) => void;
-  onPlayerSelect: (player: string) => void;
   onClose: () => void;
 }): React.ReactElement {
   const { data, isError } = useQuery({
@@ -94,7 +92,6 @@ export default function TilePanel({
               teams={data.teams}
               selectedTeamId={selectedTeamId}
               onTeamSelect={onTeamSelect}
-              onPlayerSelect={onPlayerSelect}
             />
           ))}
         </ol>
@@ -138,14 +135,12 @@ function TaskSection({
   teams,
   selectedTeamId,
   onTeamSelect,
-  onPlayerSelect,
 }: {
   task: Task;
   number: number;
   teams: TeamProgress[];
   selectedTeamId?: string;
   onTeamSelect: (teamId: string) => void;
-  onPlayerSelect: (player: string) => void;
 }): React.ReactElement {
   const statusesFor = (team: TeamProgress) =>
     team.challenge_statuses.filter((status) => status.task_id === task.id);
@@ -170,7 +165,7 @@ function TaskSection({
           </div>
         ))}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 @md:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]">
+      <div className="mt-3 grid grid-cols-2 gap-2 @sm:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]">
         {teams.map((team) => (
           <TeamChip
             key={team.id}
@@ -187,7 +182,6 @@ function TaskSection({
           key={selected.id}
           statuses={statusesFor(selected)}
           teamName={selected.name}
-          onPlayerSelect={onPlayerSelect}
         />
       )}
     </li>
@@ -429,11 +423,9 @@ function Item({
 function Helpers({
   statuses,
   teamName,
-  onPlayerSelect,
 }: {
   statuses: ChallengeStatus[];
   teamName: string;
-  onPlayerSelect: (player: string) => void;
 }): React.ReactElement | null {
   const [expanded, setExpanded] = useState(false);
   // One drop can count towards several goals, but was only one drop.
@@ -455,14 +447,9 @@ function Helpers({
     <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 text-sm">
       <span className="text-muted-foreground">{teamName}:</span>
       {shown.map(([player, quantity]) => (
-        <button
-          key={player}
-          type="button"
-          onClick={() => onPlayerSelect(player)}
-          className="min-h-7 cursor-pointer tabular-nums underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-foreground"
-        >
+        <span key={player} className="leading-7 tabular-nums">
           {player} {formatAmount(quantity)}
-        </button>
+        </span>
       ))}
       {helpers.length > HELPERS_SHOWN && (
         <button

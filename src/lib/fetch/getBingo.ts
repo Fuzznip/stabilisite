@@ -3,7 +3,6 @@ import { DROPS_PAGE_SIZE } from "@/lib/bingo";
 import { opensAt } from "@/lib/events";
 import { Drop } from "@/lib/types/drop";
 import {
-  BingoPlayer,
   Event,
   EventWithDetails,
   Platinum,
@@ -65,27 +64,16 @@ export async function getBingoDrops(
   eventId: string,
   types: string,
   before: string | null,
-  teamId: string | null,
 ): Promise<Drop[]> {
   const params = new URLSearchParams({
     type: types,
     limit: String(DROPS_PAGE_SIZE),
   });
   if (before) params.set("before", before);
-  if (teamId) params.set("team_id", teamId);
   const res = await apiFetch(`/v2/events/${eventId}/drops?${params}`, {
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Drops responded ${res.status}`);
-  return (await res.json()).data;
-}
-
-/** Every player with something that counted, most points first. */
-export async function getBingoPlayers(eventId: string): Promise<BingoPlayer[]> {
-  const res = await apiFetch(`/v2/events/${eventId}/bingo-players`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Bingo players responded ${res.status}`);
   return (await res.json()).data;
 }
 

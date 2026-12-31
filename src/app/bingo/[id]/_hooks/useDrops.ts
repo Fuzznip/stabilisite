@@ -14,11 +14,10 @@ const LIVE_TYPES = ["DROP", "LOOT", "PET", "KC", "CHAT"];
 async function fetchDrops(
   eventId: string,
   types: string[],
-  { before, teamId }: { before?: string; teamId?: string } = {},
+  before?: string,
 ): Promise<Drop[]> {
   const params = new URLSearchParams({ type: types.join(",") });
   if (before) params.set("before", before);
-  if (teamId) params.set("team", teamId);
   const res = await fetch(`/api/bingo/drops/${eventId}?${params}`);
   if (!res.ok) throw new Error("Failed to fetch drops");
   return res.json();
@@ -49,17 +48,15 @@ export function useLiveDrops(eventId: string, onDrop: (drop: Drop) => void) {
   }, [data, eventId, onDrop, queryClient]);
 }
 
-/** The event's drops of the given types, for one team or all of them, a page at a time, newest first. */
+/** The event's drops of the given types, a page at a time, newest first. */
 export function useDropHistory(
   eventId: string,
   types: string[],
-  teamId: string | undefined,
   enabled: boolean,
 ) {
   return useInfiniteQuery({
-    queryKey: ["drop-history", eventId, types, teamId],
-    queryFn: ({ pageParam }) =>
-      fetchDrops(eventId, types, { before: pageParam, teamId }),
+    queryKey: ["drop-history", eventId, types],
+    queryFn: ({ pageParam }) => fetchDrops(eventId, types, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.length < DROPS_PAGE_SIZE ? undefined : lastPage.at(-1)?.id,
