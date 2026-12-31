@@ -45,6 +45,8 @@ type PlayerBreakdownDialogProps = {
   iconSize?: number;
   /** What opens it, instead of the eye icon. */
   trigger?: React.ReactElement;
+  /** Goes under the table. */
+  footer?: React.ReactNode;
 };
 
 type PlayerStats = {
@@ -59,6 +61,7 @@ export function PlayerBreakdownDialog({
   total,
   iconSize = 6,
   trigger,
+  footer,
 }: PlayerBreakdownDialogProps) {
   const [page, setPage] = useState(0);
 
@@ -187,6 +190,7 @@ export function PlayerBreakdownDialog({
             </PaginationContent>
           </Pagination>
         )}
+        {footer}
       </DialogContent>
     </Dialog>
   );

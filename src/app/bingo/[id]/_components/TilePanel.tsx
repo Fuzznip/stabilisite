@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Eye } from "lucide-react";
 import { PlayerBreakdownDialog } from "@/components/PlayerBreakdownDialog";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
 import { Button } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog";
 import { InfoTip, useCanHover } from "@/components/ui/info-tip";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -34,6 +35,8 @@ import { BackButton, SidePanel } from "./SidePanel";
 
 /** Longer lists show this many until they're expanded. */
 const ITEMS_SHOWN = 14;
+/** Needing more than this of an item opens its counts first, as in conquest. */
+const PROOF_FIRST_MAX = 5;
 
 export default function TilePanel({
   tile,
@@ -307,13 +310,11 @@ function GoalItems({
   const items = parts.filter((part) => !isGroup(part));
 
   if (!groups.length) {
-    // With one item, the goal's amount is how many of it to get.
-    const isOnlyItem = items.length === 1 && items[0].value === 1;
     return (
       <ItemRow
         label={label}
+        goal={goal}
         items={items}
-        needed={isOnlyItem ? goal.required : null}
         showProgress={showProgress}
       />
     );
@@ -345,6 +346,7 @@ function GoalItems({
         {items.length > 0 && (
           <ItemRow
             label={isChoice ? "or just 1 of" : ""}
+            goal={goal}
             items={items}
             showProgress={showProgress}
           />
@@ -356,13 +358,14 @@ function GoalItems({
 
 function ItemRow({
   label,
+  goal,
   items,
-  needed,
   showProgress,
 }: {
   label: string;
+  /** What the items count towards. */
+  goal: Goal;
   items: Goal[];
-  needed?: number | null;
   showProgress: boolean;
 }): React.ReactElement {
   const [expanded, setExpanded] = useState(false);
@@ -383,7 +386,7 @@ function ItemRow({
         <Item
           key={item.id}
           item={item}
-          needed={needed}
+          goal={goal}
           showProgress={showProgress}
         />
       ))}
@@ -403,12 +406,12 @@ function ItemRow({
 
 function Item({
   item,
-  needed,
+  goal,
   showProgress,
 }: {
   item: Goal;
-  /** How many the team has to get, if only this item counts. */
-  needed?: number | null;
+  /** What the item counts towards. */
+  goal: Goal;
   showProgress: boolean;
 }): React.ReactElement {
   const name = item.trigger?.name ?? "Unknown";
@@ -417,16 +420,27 @@ function Item({
   const canHover = useCanHover();
   const isDrop = !["KC", "SKILL", "CHAT"].includes(item.trigger?.type ?? "");
   const images = got && isDrop ? proofImages(item) : [];
-  const counts = got && !images.length ? playerCounts(item) : [];
+  const needed = goal.required ?? 1;
+  // An item that only counts once isn't many of anything, whatever the goal.
+  const isMany = needed > PROOF_FIRST_MAX && item.required !== 1;
+  const counts =
+    got && (!images.length || isMany)
+      ? playerCounts(item)
+      : [];
   const isClickable = images.length + counts.length > 0;
+  // With only this item to get, the goal's amount is how many of it.
+  const isOnlyItem = goal.children.length <= 1 && item.value === 1;
+  const boxRef = useRef<HTMLButtonElement>(null);
+  const [isProofOpen, setIsProofOpen] = useState(false);
   const box = (
     <button
+      ref={boxRef}
       type="button"
       aria-label={
-        images.length
-          ? `Proof for ${name}`
-          : counts.length
-            ? `Counts for ${countName(item)}`
+        counts.length
+          ? `Counts for ${countName(item)}`
+          : images.length
+            ? `Proof for ${name}`
             : undefined
       }
       className={cn(
@@ -478,27 +492,57 @@ function Item({
       </InfoTip>
     );
   }
-  const dialog = (trigger: React.ReactElement) =>
-    images.length ? (
-      <ProofImageDialog images={images} title={name} trigger={trigger} />
-    ) : (
+  // No tip on a touch screen: it would get in the way of the tap.
+  const trigger = canHover ? (
+    <TooltipTrigger asChild>{box}</TooltipTrigger>
+  ) : (
+    box
+  );
+  const dialog = counts.length ? (
+    <>
       <PlayerBreakdownDialog
         proofs={counts}
         title={countName(item)}
-        total={needed && needed > 1 ? needed : undefined}
+        total={isOnlyItem && needed > 1 ? needed : undefined}
         trigger={trigger}
+        footer={
+          images.length > 0 && (
+            <DialogClose asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-self-start"
+                onClick={() => setIsProofOpen(true)}
+              >
+                View proof
+              </Button>
+            </DialogClose>
+          )
+        }
       />
-    );
-  // No tip on a touch screen: it would get in the way of the tap.
-  if (!canHover) return dialog(box);
+      {/* Beside the table, not in it: its full-screen view needs the page. */}
+      <ProofImageDialog
+        images={images}
+        title={name}
+        control={{
+          open: isProofOpen,
+          onOpenChange: setIsProofOpen,
+          onClosed: () => boxRef.current?.focus(),
+        }}
+      />
+    </>
+  ) : (
+    <ProofImageDialog images={images} title={name} trigger={trigger} />
+  );
+  if (!canHover) return dialog;
   return (
     <Tooltip>
-      {dialog(<TooltipTrigger asChild>{box}</TooltipTrigger>)}
+      {dialog}
       <TooltipContent
         showArrow={false}
         className="w-fit max-w-80 border bg-background px-3 py-1.5 text-sm text-foreground"
       >
-        {name}. Click for {images.length ? "proof" : "counts"}.
+        {name}. Click for {counts.length ? "counts" : "proof"}.
       </TooltipContent>
     </Tooltip>
   );
