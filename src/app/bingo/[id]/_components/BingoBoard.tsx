@@ -128,9 +128,7 @@ function BoardTile({
       <span
         className={cn(
           "absolute",
-          hasArt
-            ? "inset-x-[10%] top-[6%] bottom-[24%] @lg:bottom-[37%]"
-            : "inset-0",
+          hasArt ? "inset-x-[9%] top-[6%] bottom-[22%]" : "inset-0",
         )}
       >
         {tile.img_src && (
@@ -162,10 +160,7 @@ function BoardTile({
         </span>
       )}
       {hasArt && (
-        <span className="absolute inset-x-[3.4%] bottom-[3.4%] rounded-b-[0.7cqw] bg-[#062631]/92 p-1 text-white @lg:px-1.5 @lg:pb-1.5">
-          <span className="mb-1 hidden text-[clamp(0.625rem,1.75cqw,0.8125rem)] leading-tight font-bold text-balance @lg:block">
-            {tile.name}
-          </span>
+        <span className="absolute inset-x-[3.4%] bottom-[3.4%] rounded-b-[0.7cqw] bg-[#062631]/92 p-1 @lg:p-1.5">
           <TaskBars progress={progress} level={level} isPlanned={isPlanned} />
         </span>
       )}
