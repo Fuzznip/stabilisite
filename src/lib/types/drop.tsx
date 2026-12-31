@@ -10,3 +10,9 @@ export type Drop = {
   type: string;
   img_path: string | null;
 };
+
+export type TeamDropsPage = {
+  drops: Drop[];
+  /** What to pass as `before` for more, or null at the end. */
+  next: string | null;
+};

@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { DROPS_PAGE_SIZE } from "@/lib/bingo";
 import { opensAt } from "@/lib/events";
-import { Drop } from "@/lib/types/drop";
+import { Drop, TeamDropsPage } from "@/lib/types/drop";
 import {
   Event,
   EventWithDetails,
@@ -61,15 +61,16 @@ export async function getPlatinums(eventId: string): Promise<Platinum[]> {
   return (await res.json()).data;
 }
 
-/** One page of the drops that counted for a team, newest first. */
+/** One page of the drops that counted for any team, newest first. */
 export async function getBingoDrops(
   eventId: string,
   types: string,
   before: string | null,
+  limit = DROPS_PAGE_SIZE,
 ): Promise<Drop[]> {
   const params = new URLSearchParams({
     type: types,
-    limit: String(DROPS_PAGE_SIZE),
+    limit: String(limit),
   });
   if (before) params.set("before", before);
   const res = await apiFetch(`/v2/events/${eventId}/drops?${params}`, {
@@ -77,6 +78,39 @@ export async function getBingoDrops(
   });
   if (!res.ok) throw new Error(`Drops responded ${res.status}`);
   return (await res.json()).data;
+}
+
+/** The most the backend returns at once. */
+const DROPS_READ_SIZE = 50;
+/** Keeps one request short when a team has few drops. */
+const MAX_READS = 6;
+
+/**
+ * One page of a single team's drops. The backend's feed is for all the teams,
+ * so this reads through it, and may stop before filling the page.
+ */
+export async function getTeamDrops(
+  eventId: string,
+  teamId: string,
+  types: string,
+  before: string | null,
+): Promise<TeamDropsPage> {
+  const drops: Drop[] = [];
+  let cursor = before;
+  for (let read = 0; read < MAX_READS; read++) {
+    const batch = await getBingoDrops(eventId, types, cursor, DROPS_READ_SIZE);
+    for (const drop of batch) {
+      if (drop.team_id !== teamId) continue;
+      // One more than fits, so there is a next page and it starts here.
+      if (drops.length === DROPS_PAGE_SIZE) {
+        return { drops, next: drops[drops.length - 1].id };
+      }
+      drops.push(drop);
+    }
+    if (batch.length < DROPS_READ_SIZE) return { drops, next: null };
+    cursor = batch[batch.length - 1].id;
+  }
+  return { drops, next: cursor };
 }
 
 export async function getTile(tileId: string): Promise<TileWithTasks> {
