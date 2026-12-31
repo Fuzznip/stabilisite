@@ -3,11 +3,16 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, Eye } from "lucide-react";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
 import { Button } from "@/components/ui/button";
-import { InfoTip } from "@/components/ui/info-tip";
+import { InfoTip, useCanHover } from "@/components/ui/info-tip";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   ChallengeStatus,
@@ -54,34 +59,14 @@ export default function TilePanel({
     refetchInterval: 60_000,
   });
   const selectedTeam = teams.find((team) => team.id === selectedTeamId);
-  const proofs = (data?.teams ?? [])
-    .filter((team) => !selectedTeamId || team.id === selectedTeamId)
-    .flatMap((team) => team.challenge_statuses.flatMap(proofImages));
 
   return (
     <SidePanel title="Tile details">
       <div className="border-b p-4">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4">
           <BackButton onClick={onClose}>
             Back to {selectedTeam?.name ?? "leaderboard"}
           </BackButton>
-          <ProofImageDialog
-            // Starts from the first picture again for another tile or team.
-            key={`${tile.id}-${selectedTeamId}`}
-            images={[...new Map(proofs.map((p) => [p.src, p])).values()].sort(
-              (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
-            )}
-            title={tile.name}
-            trigger={
-              <Button
-                variant="link"
-                size="sm"
-                className="px-0 text-stability-accent"
-              >
-                Proof screenshots
-              </Button>
-            }
-          />
         </div>
         <div className="flex items-center gap-4">
           {tile.img_src && (
@@ -131,18 +116,21 @@ export default function TilePanel({
   );
 }
 
-function proofImages(status: ChallengeStatus) {
-  return (status.proofs ?? []).flatMap((proof) =>
+/** An item's proof pictures, newest first. */
+function proofImages(item: Goal) {
+  const images = (item.proofs ?? []).flatMap((proof) =>
     proof.img_path
       ? [
           {
             src: proof.img_path,
             timestamp: new Date(proof.created_at),
-            itemName: proof.action?.name ?? status.trigger?.name,
             playerName: proof.action?.player?.runescape_name,
           },
         ]
       : [],
+  );
+  return [...new Map(images.map((image) => [image.src, image])).values()].sort(
+    (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
   );
 }
 
@@ -170,7 +158,8 @@ function TaskSection({
     <li className="@container p-4">
       <p className="text-sm text-muted-foreground">Task {number}</p>
       <h4 className="mb-2 text-lg leading-snug font-bold">{task.name}</h4>
-      <div className="flex flex-col gap-2">
+      {/* Keyed so another team's proofs start from the first picture. */}
+      <div key={`items-${selectedTeamId}`} className="flex flex-col gap-2">
         {goals.map((goal, index) => (
           <div key={goal.id} className="flex flex-col gap-2">
             {index > 0 && (
@@ -388,52 +377,79 @@ function Item({
 }): React.ReactElement {
   const name = item.trigger?.name ?? "Unknown";
   const got = showProgress && item.quantity > 0;
-  // KC and XP totals are already on the team's box.
-  const isTotal = ["KC", "SKILL", "CHAT"].includes(item.trigger?.type ?? "");
-  return (
-    <InfoTip
-      className="text-sm"
-      content={
-        <>
-          {name}
-          {item.trigger?.source && !isTotal && ` from ${item.trigger.source}`}
-          {item.value > 1 && `, worth ${item.value} points`}
-          {got && `. Got ${formatAmount(item.quantity)}`}
-        </>
-      }
+  const canHover = useCanHover();
+  const images = got ? proofImages(item) : [];
+  const box = (
+    <button
+      type="button"
+      aria-label={images.length ? `Proof for ${name}` : undefined}
+      className={cn(
+        "group relative grid h-11.5 min-w-11.5 shrink-0 place-items-center rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        got
+          ? "border-emerald-500 shadow-md shadow-emerald-500/20"
+          : "border-foreground/20",
+        images.length > 0
+          ? "cursor-pointer transition-colors hover:border-emerald-300"
+          : "cursor-default",
+      )}
     >
-      <button
-        type="button"
-        className={cn(
-          "relative grid h-11.5 min-w-11.5 shrink-0 place-items-center rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          got
-            ? "border-emerald-500 shadow-md shadow-emerald-500/20"
-            : "border-foreground/20",
-        )}
+      {item.trigger?.img_path ? (
+        <Image
+          src={item.trigger.img_path}
+          alt={name}
+          width={36}
+          height={36}
+          unoptimized
+          className="size-9 object-contain"
+        />
+      ) : (
+        <span className="px-2 text-sm">{name}</span>
+      )}
+      {images.length > 0 && (
+        <span
+          aria-hidden
+          className="absolute inset-0 grid place-items-center rounded-md bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          <Eye className="size-5" />
+        </span>
+      )}
+      {got && (
+        <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-700 px-1 text-xs font-bold text-white tabular-nums">
+          {item.quantity > 1 ? (
+            `×${formatAmount(item.quantity)}`
+          ) : (
+            <Check aria-label="Got it" className="size-3.5 stroke-3" />
+          )}
+        </span>
+      )}
+    </button>
+  );
+
+  if (!images.length) {
+    return (
+      <InfoTip className="text-sm" content={name}>
+        {box}
+      </InfoTip>
+    );
+  }
+  // No tip on a touch screen: it would get in the way of the tap.
+  if (!canHover) {
+    return <ProofImageDialog images={images} title={name} trigger={box} />;
+  }
+  return (
+    <Tooltip>
+      <ProofImageDialog
+        images={images}
+        title={name}
+        trigger={<TooltipTrigger asChild>{box}</TooltipTrigger>}
+      />
+      <TooltipContent
+        showArrow={false}
+        className="w-fit max-w-80 border bg-background px-3 py-1.5 text-sm text-foreground"
       >
-        {item.trigger?.img_path ? (
-          <Image
-            src={item.trigger.img_path}
-            alt={name}
-            width={36}
-            height={36}
-            unoptimized
-            className="size-9 object-contain"
-          />
-        ) : (
-          <span className="px-2 text-sm">{name}</span>
-        )}
-        {got && !isTotal && (
-          <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-700 px-1 text-xs font-bold text-white tabular-nums">
-            {item.quantity > 1 ? (
-              formatAmount(item.quantity)
-            ) : (
-              <Check aria-label="Got it" className="size-3.5 stroke-3" />
-            )}
-          </span>
-        )}
-      </button>
-    </InfoTip>
+        {name}. Click for proof.
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

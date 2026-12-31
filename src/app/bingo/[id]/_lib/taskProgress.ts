@@ -1,6 +1,7 @@
 import type {
   ChallengeProgress,
   ChallengeStatus,
+  ChallengeStatusProof,
   Trigger,
 } from "@/lib/types/v2";
 
@@ -12,6 +13,7 @@ export type Goal = {
   value: number;
   completed: boolean;
   trigger?: Trigger;
+  proofs?: ChallengeStatusProof[]; // only from the tile progress endpoint
   children: Goal[];
 };
 
@@ -52,6 +54,7 @@ export function goalsFromTile(statuses: ChallengeStatus[]): Goal[] {
       value: c.value,
       completed: c.completed,
       trigger: c.trigger,
+      proofs: c.proofs,
     })),
   );
 }
