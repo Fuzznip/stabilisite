@@ -104,7 +104,9 @@ function PlatinumBadge({
   const state = selectedTeamId ? platinum.teams[selectedTeamId] : undefined;
   const team = teams.find((t) => t.id === selectedTeamId);
   const status = statusOf(state);
-  const { Icon, label } = STATUS[status];
+  const { label } = STATUS[status];
+  // With no team picked, it just marks where the platinums are.
+  const Icon = team ? STATUS[status].Icon : Gem;
   const needed = platinum.tile_indices.length;
   const silver = state?.silver_tiles ?? 0;
 

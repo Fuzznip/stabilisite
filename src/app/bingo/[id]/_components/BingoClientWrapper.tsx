@@ -89,9 +89,12 @@ function BingoContent({
   endDate,
   eventId,
 }: BingoClientWrapperProps) {
-  const [selectedTeamId, setSelectedTeamId] = useState<string>();
+  const [realTeamId, setRealTeamId] = useState<string>();
+  const [planTeamId, setPlanTeamId] = useState<string>();
   const [openTile, setOpenTile] = useState<Tile>();
   const [isWhatIf, setIsWhatIf] = useState(false);
+  // Picking teams in What if leaves the real board's pick alone.
+  const selectedTeamId = isWhatIf ? planTeamId : realTeamId;
   // Kept when What if closes, so looking at the real board doesn't lose a plan.
   const [plans, setPlans] = useState<Record<string, Plan>>({});
   const panelRef = useRef<HTMLDivElement>(null);
@@ -200,7 +203,7 @@ function BingoContent({
 
   function startWhatIf() {
     setOpenTile(undefined);
-    setSelectedTeamId(selectedTeamId ?? teams[0].id);
+    setPlanTeamId(realTeamId ?? planTeamId ?? teams[0].id);
     setIsWhatIf(true);
   }
 
@@ -260,7 +263,7 @@ function BingoContent({
                   0,
               )}
               isReady={levelsByTeam.size === teams.length}
-              onTeamSelect={setSelectedTeamId}
+              onTeamSelect={setPlanTeamId}
               onReset={() => setPlans({})}
               onExit={() => setIsWhatIf(false)}
             />
@@ -269,7 +272,7 @@ function BingoContent({
               tile={openTile}
               teams={teams}
               selectedTeamId={selectedTeamId}
-              onTeamSelect={setSelectedTeamId}
+              onTeamSelect={setRealTeamId}
               onClose={() => setOpenTile(undefined)}
             />
           ) : (
@@ -277,7 +280,7 @@ function BingoContent({
               <Leaderboard
                 teams={teams}
                 selectedTeamId={selectedTeamId}
-                onTeamSelect={setSelectedTeamId}
+                onTeamSelect={setRealTeamId}
               />
               {teams.length > 0 && (
                 <Button
