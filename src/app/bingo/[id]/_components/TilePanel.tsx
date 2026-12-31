@@ -489,10 +489,7 @@ function Item({
   const source = item.trigger?.type === "CHAT" ? null : item.trigger?.source;
   const tip = (
     <>
-      <span className="block">
-        {name}
-        {isClickable && `. Click for ${counts.length ? "counts" : "proof"}.`}
-      </span>
+      <span className="block">{name}</span>
       {source && source.toLowerCase() !== name.toLowerCase() && (
         <span className="block text-muted-foreground">{source}</span>
       )}
