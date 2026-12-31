@@ -84,29 +84,29 @@ export default function Leaderboard({
           // SELECTED TEAM VIEW
           <CardContent className="p-0 flex flex-col min-h-[466px] max-h-[80vh]">
             {/* Header with back button */}
-            <div className="shrink-0 border-b p-4">
-              <div className="mb-4">
+            <div className="shrink-0 border-b px-4 py-3">
+              <div className="mb-3">
                 <BackButton onClick={() => onTeamSelect(undefined)}>
                   Back to leaderboard
                 </BackButton>
               </div>
 
               {/* Team info header */}
-              <div className="flex items-start gap-4">
+              <div className="flex items-center gap-3">
                 {selectedTeam.image_url && (
-                  <div className="relative h-24 w-24 shrink-0 rounded-md overflow-hidden border-2 border-border">
+                  <div className="relative size-16 shrink-0 rounded-md overflow-hidden border-2 border-border">
                     <Image
                       src={selectedTeam.image_url}
                       alt={selectedTeam.name}
                       fill
-                      sizes="96px"
+                      sizes="64px"
                       unoptimized
                       className="object-cover"
                     />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2">
                     <h3 className="text-2xl font-bold truncate">
                       {selectedTeam.name}
                     </h3>
@@ -128,7 +128,7 @@ export default function Leaderboard({
                     )}
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold tabular-nums">
+                    <span className="text-2xl font-bold tabular-nums">
                       {selectedTeam.points}
                     </span>
                     <span className="text-sm text-muted-foreground">

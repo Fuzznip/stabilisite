@@ -29,39 +29,59 @@ export default function TeamStats({
   ];
 
   return (
-    <div className="border-b px-4 py-3">
+    <div className="border-b px-4 py-2">
+      {platinums.length > 0 && (
+        <p className="mb-2 flex items-center border-b pb-2 font-medium">
+          <Image
+            src="/platinum_medal.svg"
+            alt=""
+            width={20}
+            height={20}
+            unoptimized
+            className="mr-2 size-5"
+          />
+          Platinums
+          {/* As wide as a table column, to line up with the numbers below. */}
+          <span className="ml-auto w-1/4 text-center text-lg leading-6 font-semibold tabular-nums">
+            {platinums.filter((p) => p.teams[teamId]?.awarded).length}/
+            {platinums.length}
+          </span>
+        </p>
+      )}
       <table className="w-full table-fixed text-center">
         <thead>
           <tr>
             <td />
             {MEDALS.map((medal) => (
               <th key={medal} scope="col" className="pb-1 text-sm font-medium">
-                <Image
-                  src={`/${medal.toLowerCase()}_medal.png`}
-                  alt=""
-                  width={24}
-                  height={32}
-                  className="mx-auto mb-0.5 h-8 w-6 object-contain"
-                />
-                {medal}
+                <span className="flex items-center justify-center gap-1">
+                  <Image
+                    src={`/${medal.toLowerCase()}_medal.png`}
+                    alt=""
+                    width={15}
+                    height={20}
+                    className="h-5 w-auto"
+                  />
+                  {medal}
+                </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map(({ label, total, count }) => (
-            <tr key={label} className="border-t">
-              <th scope="row" className="py-1.5 text-left font-medium">
+            <tr key={label}>
+              <th
+                scope="row"
+                className="py-0.5 text-left font-medium whitespace-nowrap"
+              >
                 {label}{" "}
-                <span className="block text-xs font-normal text-muted-foreground">
-                  out of {total}
+                <span className="text-xs font-normal text-muted-foreground">
+                  of {total}
                 </span>
               </th>
               {MEDALS.map((medal, index) => (
-                <td
-                  key={medal}
-                  className="text-xl font-semibold tabular-nums"
-                >
+                <td key={medal} className="text-lg font-semibold tabular-nums">
                   {count(index + 1)}
                 </td>
               ))}
@@ -69,23 +89,6 @@ export default function TeamStats({
           ))}
         </tbody>
       </table>
-      {platinums.length > 0 && (
-        <p className="flex items-center gap-2 border-t pt-2.5 font-medium">
-          <Image
-            src="/platinum_medal.svg"
-            alt=""
-            width={24}
-            height={24}
-            unoptimized
-            className="size-6"
-          />
-          Platinums
-          <span className="ml-auto text-xl font-semibold tabular-nums">
-            {platinums.filter((p) => p.teams[teamId]?.awarded).length}/
-            {platinums.length}
-          </span>
-        </p>
-      )}
     </div>
   );
 }
