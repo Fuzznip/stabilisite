@@ -59,6 +59,11 @@ export function goalsFromTile(statuses: ChallengeStatus[]): Goal[] {
   );
 }
 
+/** How many times a goal has counted. Only a repeatable one can pass 1. */
+export function completions({ required, quantity, completed }: Goal): number {
+  return required === null ? quantity : Number(completed);
+}
+
 export type Progress = { have: number; need: number };
 
 const fraction = ({ have, need }: Progress) => have / need;

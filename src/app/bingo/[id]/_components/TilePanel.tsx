@@ -23,6 +23,7 @@ import {
   TileProgressResponse,
 } from "@/lib/types/v2";
 import {
+  completions,
   formatAmount,
   Goal,
   goalsFromTile,
@@ -377,6 +378,7 @@ function Item({
 }): React.ReactElement {
   const name = item.trigger?.name ?? "Unknown";
   const got = showProgress && item.quantity > 0;
+  const times = showProgress ? completions(item) : 0;
   const canHover = useCanHover();
   const images = got ? proofImages(item) : [];
   const box = (
@@ -413,10 +415,10 @@ function Item({
           <Eye className="size-5" />
         </span>
       )}
-      {got && (
+      {times > 0 && (
         <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-700 px-1 text-xs font-bold text-white tabular-nums">
-          {item.quantity > 1 ? (
-            `×${formatAmount(item.quantity)}`
+          {times > 1 ? (
+            `×${formatAmount(times)}`
           ) : (
             <Check aria-label="Got it" className="size-3.5 stroke-3" />
           )}
