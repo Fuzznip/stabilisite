@@ -9,7 +9,7 @@ import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getClanActivity } from "@/lib/fetch/getClanActivity";
 import { categories, formatGain, metricLabel } from "./activityLabels";
 import { EngagementComparison, parseComparisonMode } from "./EngagementComparison";
-import { ActivityTrend } from "./ActivityTrend";
+import { ActivityHistory } from "./ActivityHistory";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -46,14 +46,11 @@ export default async function ClanActivityPage({
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href="/clan"><ArrowLeft aria-hidden="true" /> Clan roster</Link>
         </Button>
-        <h1 className="text-3xl font-bold">Clan activity</h1>
-        <p className="max-w-3xl text-muted-foreground">
-          See how many members recorded XP, kill count, or activity score gains in Wise Old Man.
-          Linked mains and alts count once per member.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-3xl font-bold">Clan activity</h1>
+          <span className="text-sm text-muted-foreground">Staff only · Wise Old Man</span>
+        </div>
       </header>
-
-      {activity && <EngagementComparison comparison={activity.comparison} mode={mode} days={days} />}
 
       {!activity ? (
         <Alert>
@@ -75,6 +72,9 @@ export default async function ClanActivityPage({
               <AlertDescription>Showing the last published report.</AlertDescription>
             </Alert>
           )}
+
+          <ActivityHistory monthly={activity.monthly ?? []} history={activity.history} today={now.toISOString().slice(0, 10)} />
+          <EngagementComparison comparison={activity.comparison} mode={mode} days={days} />
 
           <section aria-label="Latest activity" className="grid gap-4 md:grid-cols-3">
             {(["7", "30"] as const).map((period) => {
@@ -104,18 +104,6 @@ export default async function ClanActivityPage({
               </CardHeader>
             </Card>
           </section>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Active members over time</CardTitle>
-              <CardDescription>
-                Daily 7- and 30-day counts. Gaps indicate dates with insufficient data or a missed refresh.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ActivityTrend history={activity.history} today={now.toISOString().slice(0, 10)} />
-            </CardContent>
-          </Card>
 
           <section aria-labelledby="activity-breakdown" className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">

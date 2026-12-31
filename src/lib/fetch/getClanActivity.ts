@@ -50,7 +50,21 @@ export type ActivityComparison = {
   }[];
 };
 
+export type ActivityMonth = {
+  month: string;
+  end_exclusive: string;
+  partial: boolean;
+  active_members: number | null;
+  comparable_accounts: number;
+  eligible_accounts: number;
+  ehp: number | null;
+  ehb: number | null;
+  total: number | null;
+  average: number | null;
+};
+
 type ClanActivity = {
+  monthly?: ActivityMonth[];
   latest: {
     date: string;
     collected_at: string;
