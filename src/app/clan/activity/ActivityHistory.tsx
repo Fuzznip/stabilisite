@@ -205,28 +205,32 @@ export function ActivityHistory({ monthly, history, today }: {
         <div>
           <h2 className="text-xl font-bold">{daily ? "Rolling active members" : "Monthly activity"}</h2>
           <p className="text-sm text-muted-foreground">{daily
-            ? "Each daily count covers 7 or 30 days. Early reports use WOM history through the previous UTC day. Gaps mean missing observations."
+            ? "Each point counts unique linked members active in the previous 7 or 30 days. Mains and alts count once."
             : "EHP and EHB estimate skilling and bossing effort at efficient rates. Actual playtime varies."}</p>
         </div>
         <div className="flex items-center gap-2">
-          {!collapsed && (
-            <Button variant="outline" size="sm" onClick={() => showDaily(!daily)}>
-              {daily ? "View monthly activity" : "View daily counts"}
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+          <Button type="button" variant="outline" size="sm" aria-controls="activity-chart"
+            onClick={() => {
+              showDaily((previous) => !previous);
+              setCollapsed(false);
+            }}>
+            {daily ? "View monthly activity" : "View daily counts"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" aria-controls="activity-chart" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
             {collapsed ? <>Show chart <ChevronDown /></> : <>Collapse <ChevronUp /></>}
           </Button>
         </div>
       </div>
-      {collapsed ? null : daily ? <ActivityTrend history={history} today={today} /> : !last ? (
-        <p className="text-sm text-muted-foreground">Waiting for monthly gains from Wise Old Man.</p>
-      ) : (
-        <>
-          {Date.parse(today) - Date.parse(last.end_exclusive) > 86_400_000 && <p className="text-sm text-amber-800 dark:text-amber-200">Monthly gains are awaiting a refresh.</p>}
-          <MonthlyChart monthly={monthly} />
-        </>
-      )}
+      <div id="activity-chart" className="min-w-0 space-y-4" hidden={collapsed}>
+        {collapsed ? null : daily ? <ActivityTrend history={history} today={today} /> : !last ? (
+          <p className="text-sm text-muted-foreground">Waiting for monthly gains from Wise Old Man.</p>
+        ) : (
+          <>
+            {Date.parse(today) - Date.parse(last.end_exclusive) > 86_400_000 && <p className="text-sm text-amber-800 dark:text-amber-200">Monthly gains are awaiting a refresh.</p>}
+            <MonthlyChart monthly={monthly} />
+          </>
+        )}
+      </div>
     </Card>
   );
 }

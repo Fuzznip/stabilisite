@@ -18,6 +18,8 @@ export type ActivityTrendPoint = {
   date: string;
   active_7: number | null;
   active_30: number | null;
+  estimated_7?: boolean;
+  estimated_30?: boolean;
 };
 
 export type CalendarPeriod = {
