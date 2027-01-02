@@ -63,7 +63,28 @@ export type ActivityMonth = {
   average: number | null;
 };
 
+export type RankingPeriod = 30 | 60 | 90;
+export type RankingMetric = "total" | "ehp" | "ehb";
+type RankingValues = Record<RankingMetric, number>;
+export type RankedMember = RankingValues & {
+  name: string;
+  gains: Pick<MemberGains, "skills" | "bosses" | "activities">;
+  rank: RankingValues;
+  previous: Record<RankingPeriod, RankingValues | null>;
+};
+
+export type MemberRankings = {
+  through: string;
+  windows: Record<RankingPeriod, {
+    start: string;
+    unlinked: number;
+    top_ten_share: Record<RankingMetric, number | null>;
+    rows: RankedMember[];
+  }>;
+};
+
 type ClanActivity = {
+  rankings?: MemberRankings | null;
   monthly?: ActivityMonth[];
   latest: {
     date: string;

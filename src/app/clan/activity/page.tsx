@@ -9,6 +9,7 @@ import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { getClanActivity } from "@/lib/fetch/getClanActivity";
 import { categories, formatGain, metricLabel } from "./activityLabels";
 import { EngagementComparison, parseComparisonMode } from "./EngagementComparison";
+import { ActivityRankings } from "./ActivityRankings";
 import { ActivityHistory } from "./ActivityHistory";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,7 @@ export default async function ClanActivityPage({
           )}
 
           <ActivityHistory monthly={activity.monthly ?? []} history={activity.history} today={now.toISOString().slice(0, 10)} />
+          <ActivityRankings data={activity.rankings} reportDate={latest.date} />
           <EngagementComparison comparison={activity.comparison} mode={mode} days={days} />
 
           <section aria-label="Latest activity" className="grid gap-4 md:grid-cols-3">

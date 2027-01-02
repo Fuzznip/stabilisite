@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { UsersRound } from "lucide-react";
+import { ChevronDown, ChevronUp, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ActivityMonth, ActivityTrendPoint } from "@/lib/fetch/getClanActivity";
@@ -196,6 +196,7 @@ function MonthlyChart({ monthly }: { monthly: ActivityMonth[] }) {
 export function ActivityHistory({ monthly, history, today }: {
   monthly: ActivityMonth[]; history: ActivityTrendPoint[]; today: string;
 }) {
+  const [collapsed, setCollapsed] = useState(false);
   const [daily, showDaily] = useState(false);
   const last = monthly[monthly.length - 1];
   return (
@@ -207,11 +208,18 @@ export function ActivityHistory({ monthly, history, today }: {
             ? "Daily counts over the previous 7 and 30 days. Missing observations appear as gaps."
             : "EHP and EHB estimate skilling and bossing effort at efficient rates. Actual playtime varies."}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => showDaily(!daily)}>
-          {daily ? "View monthly activity" : "View daily counts"}
-        </Button>
+        <div className="flex items-center gap-2">
+          {!collapsed && (
+            <Button variant="outline" size="sm" onClick={() => showDaily(!daily)}>
+              {daily ? "View monthly activity" : "View daily counts"}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? <>Show chart <ChevronDown /></> : <>Collapse <ChevronUp /></>}
+          </Button>
+        </div>
       </div>
-      {daily ? <ActivityTrend history={history} today={today} /> : !last ? (
+      {collapsed ? null : daily ? <ActivityTrend history={history} today={today} /> : !last ? (
         <p className="text-sm text-muted-foreground">Waiting for monthly gains from Wise Old Man.</p>
       ) : (
         <>
