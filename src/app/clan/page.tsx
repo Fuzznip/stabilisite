@@ -1,4 +1,6 @@
-import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { Activity, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getAuthUser } from "@/lib/fetch/getAuthUser";
 import { NotAuthorized } from "@/components/NotAuthorized";
@@ -32,7 +34,12 @@ export default async function ClanPage(): Promise<React.ReactElement> {
             looks out of date.
           </p>
         </div>
-        <SyncButton />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/clan/activity"><Activity aria-hidden="true" /> Clan activity</Link>
+          </Button>
+          <SyncButton />
+        </div>
       </div>
 
       {!dashboard ? (
