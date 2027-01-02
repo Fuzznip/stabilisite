@@ -85,10 +85,14 @@ export default async function ClanActivityPage({
                 <Card key={period}>
                   <CardHeader>
                     <CardTitle>{period}-day active members</CardTitle>
-                    <p className="text-3xl font-semibold tabular-nums">{summary.active_members ?? "—"}</p>
+                    <p className="text-3xl font-semibold tabular-nums">{summary.active_members ?? "Pending"}</p>
                     <CardDescription>
-                      {summary.observed_members} of {latest.linked_members} linked members had comparable snapshots.
-                      {" "}{summary.covered_members} had data near both ends of the window.
+                      {summary.reconstructed_through && (
+                        <span className="block font-medium">WOM history through {summary.reconstructed_through} UTC</span>
+                      )}
+                      {summary.active_members === null
+                        ? "Waiting for two comparable observations for a linked member."
+                        : `${summary.observed_members} of ${latest.linked_members} linked members had comparable snapshots. ${summary.covered_members} had data near both ends of the window.`}
                     </CardDescription>
                   </CardHeader>
                 </Card>
@@ -111,7 +115,9 @@ export default async function ClanActivityPage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 id="activity-breakdown" className="text-xl font-semibold">Recent activity</h2>
-                <p className="text-sm text-muted-foreground">Ranked by members with gains in the selected period.</p>
+                <p className="text-sm text-muted-foreground">Ranked by members with gains in the selected period.
+                  {window.reconstructed_through && ` Reconstructed from WOM through ${window.reconstructed_through} UTC.`}
+                </p>
               </div>
               <nav aria-label="Activity period" className="flex gap-2">
                 {(["7", "30"] as const).map((period) => (
@@ -124,42 +130,48 @@ export default async function ClanActivityPage({
               </nav>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              {categories.map(({ key, label, unit }) => {
-                const rows = window.activity[key];
-                return (
-                  <Card key={key}>
-                    <CardHeader><CardTitle>{label}</CardTitle></CardHeader>
-                    <CardContent>
-                      {rows.length ? (
-                        <table className="w-full text-sm">
-                          <thead className="border-b text-muted-foreground">
-                            <tr>
-                              <th scope="col" className="pb-2 text-left font-medium">Activity</th>
-                              <th scope="col" className="pb-2 text-right font-medium">Members</th>
-                              <th scope="col" className="pb-2 pl-3 text-right font-medium">Gain</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {rows.slice(0, 8).map((row) => (
-                              <tr key={row.metric} className="border-b last:border-0">
-                                <th scope="row" className="py-2 text-left font-medium">{metricLabel(row.metric)}</th>
-                                <td className="text-right tabular-nums">{row.members}</td>
-                                <td className="pl-3 text-right tabular-nums">{formatGain(row, unit)}</td>
+            {!window.observed_members ? (
+              <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                No comparable snapshots for the last {days} days yet. The next daily refresh will check for new gains.
+              </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {categories.map(({ key, label, unit }) => {
+                  const rows = window.activity[key];
+                  return (
+                    <Card key={key}>
+                      <CardHeader><CardTitle>{label}</CardTitle></CardHeader>
+                      <CardContent>
+                        {rows.length ? (
+                          <table className="w-full text-sm">
+                            <thead className="border-b text-muted-foreground">
+                              <tr>
+                                <th scope="col" className="pb-2 text-left font-medium">Activity</th>
+                                <th scope="col" className="pb-2 text-right font-medium">Members</th>
+                                <th scope="col" className="pb-2 pl-3 text-right font-medium">Gain</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          {window.observed_members ? "No recorded gains in this period." : "Waiting for comparable snapshots."}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                            </thead>
+                            <tbody>
+                              {rows.slice(0, 8).map((row) => (
+                                <tr key={row.metric} className="border-b last:border-0">
+                                  <th scope="row" className="py-2 text-left font-medium">{metricLabel(row.metric)}</th>
+                                  <td className="text-right tabular-nums">{row.members}</td>
+                                  <td className="pl-3 text-right tabular-nums">{formatGain(row, unit)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            No recorded gains in this period.
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
 
             {window.members.length > 0 && (
               <Card>
