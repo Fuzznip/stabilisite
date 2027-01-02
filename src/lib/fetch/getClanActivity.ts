@@ -6,6 +6,7 @@ export type ActivityGain = { metric: string; gain: number };
 export type MemberGains = Record<ActivityCategory, ActivityGain[]>;
 export type ComparisonMode = "month" | "quarter" | "year" | "annual" | "ytd";
 type ActivityWindow = {
+  reconstructed_through?: string;
   active_members: number | null;
   observed_members: number;
   covered_members: number;
@@ -34,9 +35,11 @@ export type CalendarPeriod = {
 
 export type MemberStatus = "stayed" | "joined" | "returned" | "other" | "cooled_off" | "quiet" | "limited";
 export type ActivityComparison = {
+  source?: "daily" | "wom";
   current: CalendarPeriod;
   prior: CalendarPeriod;
   history_started: string | null;
+  movement_available?: boolean;
   movement: Record<Exclude<MemberStatus, "quiet" | "limited">, number>;
   active_months: [number, number, number] | null;
   new_member_activation: { activated: number; eligible: number } | null;

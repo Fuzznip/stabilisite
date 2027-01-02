@@ -205,7 +205,7 @@ export function ActivityHistory({ monthly, history, today }: {
         <div>
           <h2 className="text-xl font-bold">{daily ? "Rolling active members" : "Monthly activity"}</h2>
           <p className="text-sm text-muted-foreground">{daily
-            ? "Daily counts over the previous 7 and 30 days. Missing observations appear as gaps."
+            ? "Each daily count covers 7 or 30 days. Early reports use WOM history through the previous UTC day. Gaps mean missing observations."
             : "EHP and EHB estimate skilling and bossing effort at efficient rates. Actual playtime varies."}</p>
         </div>
         <div className="flex items-center gap-2">
