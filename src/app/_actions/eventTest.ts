@@ -52,7 +52,6 @@ async function send(
       };
     }
     updateTag("bingo-event");
-    updateTag("bingo-progress");
     return { success: true, dinkReloaded: json.dink_reloaded };
   } catch (err) {
     console.error(`[event test] ${method} failed:`, err);

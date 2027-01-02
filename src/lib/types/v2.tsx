@@ -528,6 +528,7 @@ export type TerritoryProgressEntry = {
 export type PlayerActionEntry = {
   name: string;
   source: string | null;
+  type?: string; // not sent for conquest
   img_path: string | null;
   quantity: number;
 };

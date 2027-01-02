@@ -23,7 +23,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** True on devices that can hover (mouse/trackpad). Assumes hover on the server. */
-function useCanHover(): boolean {
+export function useCanHover(): boolean {
   return useSyncExternalStore(
     subscribe,
     () => window.matchMedia(HOVER_QUERY).matches,

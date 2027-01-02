@@ -8,10 +8,15 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown } from "lucide-react";
 import { ProofImageDialog } from "@/components/ProofImageDialog";
+import { DROP_TYPES } from "@/lib/bingo";
+import { cn } from "@/lib/utils";
+import { TeamImage } from "./TeamImage";
 import { useDropHistory } from "../_hooks/useDrops";
 import { useRelativeTime } from "../_hooks/useRelativeTime";
 import { Drop } from "@/lib/types/drop";
@@ -19,10 +24,12 @@ import { TeamWithMembers } from "@/lib/types/v2";
 import Image from "next/image";
 
 const FILTERS = [
-  { label: "Drop", types: ["DROP", "LOOT", "PET"] },
+  { label: "Drop", types: DROP_TYPES },
   { label: "KC", types: ["KC"] },
   { label: "Skill", types: ["SKILL", "CHAT"] },
 ];
+
+const ALL_TEAMS = "all";
 
 type RecentDropsProps = {
   teams: TeamWithMembers[];
@@ -32,6 +39,8 @@ type RecentDropsProps = {
 export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
   const [expanded, setExpanded] = useState(false);
   const [filters, setFilters] = useState(["Drop"]);
+  const [teamId, setTeamId] = useState<string>();
+  const team = teams.find((t) => t.id === teamId);
   const types = FILTERS.filter((f) => filters.includes(f.label)).flatMap(
     (f) => f.types,
   );
@@ -42,8 +51,8 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useDropHistory(eventId, types, expanded && types.length > 0);
-  const drops = data?.pages.flat() ?? [];
+  } = useDropHistory(eventId, types, teamId, expanded && types.length > 0);
+  const drops = data?.pages.flatMap((page) => page.drops) ?? [];
 
   const toggleFilter = (label: string) =>
     setFilters((prev) =>
@@ -51,42 +60,93 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
     );
 
   return (
-    <div className="flex w-full flex-col items-start mt-12 min-w-0 max-w-[90vw] sm:max-w-[80vw]">
-      <div className="flex w-full items-end justify-between mb-2">
+    <div className="flex w-full flex-col items-start min-w-0">
+      <div className="flex w-full flex-wrap items-end justify-between gap-2 mb-2">
         <div>
           <h2 className="text-2xl text-foreground">Recent Drops</h2>
           <p className="text-lg text-muted-foreground">
             Drops that counted for a team
           </p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="gap-2">
-              Filter
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="flex flex-col gap-1">
-            {FILTERS.map(({ label }) => (
-              <DropdownMenuCheckboxItem
-                key={label}
-                checked={filters.includes(label)}
-                onCheckedChange={() => toggleFilter(label)}
-                onSelect={(e) => e.preventDefault()}
-                className={filters.includes(label) ? "bg-muted" : ""}
+        {/* On its own line on a phone, with the team taking the space left. */}
+        <div className="flex min-w-0 gap-2 max-sm:w-full">
+          {teams.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  aria-label={`Team: ${team?.name ?? "All teams"}`}
+                  className="max-w-56 min-w-0 shrink justify-between gap-2 pointer-coarse:h-11 max-sm:max-w-none max-sm:flex-1"
+                >
+                  {team && <TeamImage team={team} className="size-6" />}
+                  <span className="min-w-0 flex-1 truncate text-left">
+                    {team?.name ?? "All teams"}
+                  </span>
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-1.5rem)] overflow-y-auto"
               >
-                {label}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <DropdownMenuRadioGroup
+                  value={teamId ?? ALL_TEAMS}
+                  onValueChange={(id) =>
+                    setTeamId(id === ALL_TEAMS ? undefined : id)
+                  }
+                >
+                  <DropdownMenuRadioItem
+                    value={ALL_TEAMS}
+                    className="pointer-coarse:min-h-11"
+                  >
+                    All teams
+                  </DropdownMenuRadioItem>
+                  {teams.map((t) => (
+                    <DropdownMenuRadioItem
+                      key={t.id}
+                      value={t.id}
+                      className="gap-2 pointer-coarse:min-h-11"
+                    >
+                      <TeamImage team={t} className="size-6" />
+                      <span className="min-w-0">{t.name}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2 pointer-coarse:h-11">
+                Filter
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="flex flex-col gap-1">
+              {FILTERS.map(({ label }) => (
+                <DropdownMenuCheckboxItem
+                  key={label}
+                  checked={filters.includes(label)}
+                  onCheckedChange={() => toggleFilter(label)}
+                  onSelect={(e) => e.preventDefault()}
+                  className={cn(
+                    "pointer-coarse:min-h-11",
+                    filters.includes(label) && "bg-muted",
+                  )}
+                >
+                  {label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
       <Card className="w-full p-4 flex overflow-hidden ">
         {!expanded ? (
           <Button
             variant="outline"
             onClick={() => setExpanded(true)}
-            className="w-fit px-6 py-2 mx-auto"
+            className="w-fit px-6 py-2 mx-auto pointer-coarse:h-11"
           >
             Show Drops
           </Button>
@@ -101,8 +161,12 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
                 <DropItemSkeleton />
               </>
             ) : drops.length === 0 ? (
-              <div className="text-muted-foreground text-xl w-fit mx-auto my-12">
-                {isError ? "Couldn't load drops." : "No drops yet!"}
+              <div className="text-muted-foreground text-xl w-fit mx-auto my-12 text-center">
+                {isError
+                  ? "Couldn't load drops."
+                  : team
+                    ? `No drops yet for ${team.name}`
+                    : "No drops yet!"}
               </div>
             ) : (
               <>
@@ -114,7 +178,7 @@ export default function RecentDrops({ teams, eventId }: RecentDropsProps) {
                     variant="outline"
                     onClick={() => fetchNextPage()}
                     disabled={isFetchingNextPage}
-                    className="w-fit px-4 py-2 mt-4 mx-auto"
+                    className="w-fit px-4 py-2 mt-4 mx-auto pointer-coarse:h-11"
                   >
                     {isFetchingNextPage ? "Loading..." : "Load More"}
                   </Button>
